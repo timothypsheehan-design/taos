@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="To Taos">
+<meta name="theme-color" content="#24123f">
+<title>To Taos</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --adobe:#c8643b; --clay:#7a2e1d; --sky:#2f6f9f; --sand:#f4e7d3; --ink:#241612;
+    --card:rgba(255,250,243,.96); --muted:#7b6457;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--card:rgba(32,20,16,.95); --ink:#f6ece0; --muted:#c3a998; --sand:#1b110d}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--sand);color:var(--ink);
+    font:16px/1.4 "Inter Tight",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    -webkit-text-size-adjust:100%}
+  #map{position:fixed;inset:0;z-index:0;background:#d9cbb6}
+  .top{position:fixed;left:0;right:0;top:0;z-index:5;overflow:hidden;
+    height:calc(env(safe-area-inset-top) + 124px);
+    padding:calc(env(safe-area-inset-top) + 10px) 16px 0;
+    color:#fff;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+  .top svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+  .top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .top p{margin:2px 0 0;font-size:13px;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+  .sheet{position:fixed;left:10px;right:10px;z-index:5;
+    bottom:calc(env(safe-area-inset-bottom) + 10px);
+    background:var(--card);border-radius:20px;padding:16px 16px 14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+  .stat b{display:block;font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+  .stat span{font-size:13px;color:var(--muted)}
+  .eta{grid-column:1/-1;font-size:15px;border-top:1px solid rgba(128,100,80,.25);padding-top:8px}
+  .eta strong{color:var(--adobe)}
+  .status{font-size:13px;color:var(--muted);margin-top:8px;min-height:1.2em}
+  .row{display:flex;gap:8px;margin-top:12px}
+  .row a,.row button{flex:1;min-height:44px;border:0;border-radius:12px;font:600 15px "Inter Tight",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+  #refresh{background:var(--adobe);color:#fff}
+  .row a{background:rgba(128,100,80,.14);color:var(--ink)}
+  .err{color:#b3261e}
+  .leaflet-control-attribution{font-size:10px}
+  .leaflet-top{top:calc(env(safe-area-inset-top) + 132px)}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<header class="top">
+  <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#24123f"/>
+        <stop offset=".35" stop-color="#4f2a6b"/>
+        <stop offset=".55" stop-color="#b85a78"/>
+        <stop offset=".78" stop-color="#ee9a5c"/>
+        <stop offset="1" stop-color="#f7cf8e"/>
+      </linearGradient>
+      <linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity=".45"/>
+        <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="ground" x1="0" x2="1">
+        <stop offset="0" stop-color="#3a2f45"/>
+        <stop offset=".5" stop-color="#7a5a4e"/>
+        <stop offset="1" stop-color="#c99a68"/>
+      </linearGradient>
+      <linearGradient id="fadeL" x1="0" x2="1">
+        <stop offset=".40" stop-color="#fff"/><stop offset=".60" stop-color="#000"/>
+      </linearGradient>
+      <linearGradient id="fadeR" x1="0" x2="1">
+        <stop offset=".42" stop-color="#000"/><stop offset=".62" stop-color="#fff"/>
+      </linearGradient>
+      <mask id="mL"><rect width="400" height="140" fill="url(#fadeL)"/></mask>
+      <mask id="mR"><rect width="400" height="140" fill="url(#fadeR)"/></mask>
+      <pattern id="rail" width="4" height="9" patternUnits="userSpaceOnUse">
+        <rect width="4" height="1.2" fill="#1d1a22"/>
+        <rect x="1.4" width="0.9" height="9" fill="#1d1a22"/>
+        <circle cx="2" cy="4.5" r="1.1" fill="none" stroke="#1d1a22" stroke-width=".5"/>
+      </pattern>
+    </defs>
+
+    <rect width="400" height="140" fill="url(#sky)"/>
+    <!-- stars over the Quarter -->
+    <g fill="#fff" opacity=".7">
+      <circle cx="20" cy="14" r=".8"/><circle cx="74" cy="22" r=".6"/><circle cx="118" cy="10" r=".7"/>
+      <circle cx="150" cy="28" r=".5"/><circle cx="46" cy="34" r=".5"/><circle cx="170" cy="12" r=".6"/>
+    </g>
+
+    <!-- NEW ORLEANS -->
+    <g mask="url(#mL)">
+      <rect x="0" y="52" width="58" height="88" fill="#d98fa6"/>
+      <rect x="58" y="42" width="56" height="98" fill="#e9c35c"/>
+      <rect x="114" y="56" width="50" height="84" fill="#5fa99b"/>
+      <rect x="164" y="64" width="46" height="76" fill="#9a77c4"/>
+      <!-- cornices -->
+      <g fill="#fff" opacity=".55">
+        <rect x="0" y="50" width="58" height="3"/><rect x="58" y="40" width="56" height="3"/>
+        <rect x="114" y="54" width="50" height="3"/><rect x="164" y="62" width="46" height="3"/>
+      </g>
+      <!-- shuttered windows -->
+      <g fill="#2e5a3c">
+        <rect x="8" y="60" width="9" height="18"/><rect x="25" y="60" width="9" height="18"/><rect x="42" y="60" width="9" height="18"/>
+        <rect x="66" y="50" width="9" height="20"/><rect x="82" y="50" width="9" height="20"/><rect x="98" y="50" width="9" height="20"/>
+        <rect x="122" y="64" width="9" height="18"/><rect x="146" y="64" width="9" height="18"/>
+        <rect x="172" y="72" width="9" height="16"/><rect x="192" y="72" width="9" height="16"/>
+        <rect x="8" y="98" width="9" height="24"/><rect x="25" y="98" width="9" height="24"/><rect x="42" y="98" width="9" height="24"/>
+        <rect x="66" y="98" width="9" height="24"/><rect x="82" y="98" width="9" height="24"/><rect x="98" y="98" width="9" height="24"/>
+        <rect x="122" y="98" width="9" height="24"/><rect x="146" y="98" width="9" height="24"/>
+      </g>
+      <!-- warm lit windows -->
+      <g fill="#ffd98a" opacity=".85">
+        <rect x="27" y="101" width="5" height="18"/><rect x="84" y="53" width="5" height="14"/><rect x="148" y="101" width="5" height="18"/>
+      </g>
+      <!-- wrought-iron galleries -->
+      <rect x="0" y="80" width="164" height="9" fill="url(#rail)"/>
+      <rect x="0" y="79" width="164" height="2" fill="#1d1a22"/>
+      <rect x="164" y="90" width="46" height="8" fill="url(#rail)"/>
+      <rect x="164" y="89" width="46" height="2" fill="#1d1a22"/>
+      <g fill="#1d1a22"><rect x="2" y="89" width="1.5" height="41"/><rect x="56" y="89" width="1.5" height="41"/>
+        <rect x="112" y="89" width="1.5" height="41"/><rect x="162" y="89" width="1.5" height="41"/></g>
+      <!-- Mardi Gras beads draped on the rail -->
+      <g fill="none" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0 3">
+        <path d="M10 89 Q22 99 34 89" stroke="#b26bff"/>
+        <path d="M40 89 Q52 101 64 89" stroke="#3fd46a"/>
+        <path d="M72 89 Q84 100 96 89" stroke="#ffd23f"/>
+        <path d="M120 89 Q132 99 144 89" stroke="#b26bff"/>
+        <path d="M170 98 Q180 106 190 98" stroke="#3fd46a"/>
+      </g>
+      <!-- hanging ferns -->
+      <g fill="#3f7d3a"><ellipse cx="30" cy="92" rx="5" ry="3"/><ellipse cx="88" cy="92" rx="5" ry="3"/><ellipse cx="138" cy="92" rx="5" ry="3"/></g>
+      <!-- gas lamp -->
+      <rect x="214" y="96" width="1.6" height="36" fill="#1d1a22"/>
+      <path d="M210 90 h10 l-2 7 h-6z" fill="#1d1a22"/>
+      <circle cx="215" cy="94" r="7" fill="#ffd98a" opacity=".25"/>
+      <rect x="212.5" y="91" width="5" height="5" fill="#ffe7a8"/>
+    </g>
+
+    <!-- TAOS -->
+    <g mask="url(#mR)">
+      <circle cx="356" cy="40" r="15" fill="#fde7b0" opacity=".9"/>
+      <path d="M170 96 L215 66 L240 76 L270 50 L298 66 L322 44 L350 62 L378 52 L400 64 V140 H170Z" fill="#7b5a8a" opacity=".75"/>
+      <path d="M190 108 L230 86 L262 96 L292 78 L330 92 L362 80 L400 90 V140 H190Z" fill="#8f5d4e" opacity=".85"/>
+      <!-- snow caps -->
+      <path d="M266 53 L270 50 L275 54 L271 53Z M318 47 L322 44 L327 48 L322 47Z" fill="#fff" opacity=".7"/>
+      <!-- pueblo, stacked tiers -->
+      <rect x="236" y="104" width="150" height="36" fill="#c4834f"/>
+      <rect x="256" y="86" width="104" height="18" fill="#cf9160"/>
+      <rect x="278" y="70" width="64" height="16" fill="#d79c6b"/>
+      <rect x="296" y="57" width="30" height="13" fill="#dfa877"/>
+      <!-- shadow faces -->
+      <g fill="#9e6238" opacity=".55">
+        <rect x="374" y="104" width="12" height="36"/><rect x="350" y="86" width="10" height="18"/>
+        <rect x="334" y="70" width="8" height="16"/><rect x="320" y="57" width="6" height="13"/>
+      </g>
+      <!-- vigas -->
+      <g fill="#5b3320">
+        <rect x="240" y="106" width="3" height="2"/><rect x="256" y="106" width="3" height="2"/><rect x="372" y="106" width="3" height="2"/>
+        <rect x="260" y="88" width="3" height="2"/><rect x="276" y="88" width="3" height="2"/><rect x="350" y="88" width="3" height="2"/>
+        <rect x="282" y="72" width="3" height="2"/><rect x="300" y="59" width="3" height="2"/><rect x="316" y="59" width="3" height="2"/>
+      </g>
+      <!-- doors & windows (turquoise and dark) -->
+      <g fill="#4a2a1a">
+        <rect x="250" y="116" width="8" height="12"/><rect x="300" y="114" width="7" height="8"/><rect x="342" y="116" width="8" height="12"/>
+        <rect x="268" y="93" width="6" height="7"/><rect x="330" y="93" width="6" height="7"/><rect x="306" y="62" width="5" height="5"/>
+      </g>
+      <g fill="#3fb0a6">
+        <rect x="276" y="114" width="8" height="14"/><rect x="320" y="114" width="8" height="14"/><rect x="298" y="76" width="6" height="7"/>
+      </g>
+      <!-- ladders -->
+      <g stroke="#5b3320" stroke-width="1.1">
+        <path d="M262 106 L264 82 M268 106 L270 82 M262.5 100 h6 M263 94 h6 M263.5 88 h6"/>
+        <path d="M330 88 L332 66 M336 88 L338 66 M330.5 82 h6 M331 76 h6 M331.5 70 h6"/>
+      </g>
+      <!-- chile ristra -->
+      <path d="M368 106 v14" stroke="#5b3320" stroke-width=".8"/>
+      <g fill="#c4271b"><ellipse cx="368" cy="110" rx="2.2" ry="1.6"/><ellipse cx="368" cy="113" rx="2.4" ry="1.6"/>
+        <ellipse cx="368" cy="116" rx="2.2" ry="1.6"/><ellipse cx="368" cy="119" rx="1.8" ry="1.4"/></g>
+    </g>
+
+    <rect y="130" width="400" height="10" fill="url(#ground)"/>
+    <rect width="400" height="140" fill="url(#shade)"/>
+  </svg>
+  <h1>Drive to Taos, NM</h1>
+  <p id="updated">Finding your location…</p>
+</header>
+
+<section class="sheet">
+  <div class="stats">
+    <div class="stat"><b id="dist">—</b><span>driving distance</span></div>
+    <div class="stat"><b id="dur">—</b><span>est. drive time</span></div>
+    <div class="eta" id="eta">Arrive around <strong>—</strong></div>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="row">
+    <button id="refresh" type="button">Refresh</button>
+    <a id="apple" href="https://maps.apple.com/?daddr=Taos,NM&dirflg=d">Apple Maps</a>
+    <a id="google" href="https://www.google.com/maps/dir/?api=1&destination=Taos,NM&travelmode=driving">Google</a>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+  // Taos Plaza, Taos, New Mexico
+  const TAOS = { lat: 36.4072, lon: -105.5731 };
+  const $ = id => document.getElementById(id);
+
+  const map = L.map('map', { zoomControl: false, attributionControl: true })
+    .setView([TAOS.lat, TAOS.lon], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const taosMarker = L.circleMarker([TAOS.lat, TAOS.lon], {
+    radius: 9, color: '#fff', weight: 3, fillColor: '#c8643b', fillOpacity: 1
+  }).addTo(map).bindTooltip('Taos', { permanent: true, direction: 'right', offset: [8, 0] });
+
+  let meMarker = null, routeLine = null, busy = false;
+
+  const fmtMiles = m => {
+    const mi = m / 1609.344;
+    return (mi < 10 ? mi.toFixed(1) : Math.round(mi).toLocaleString()) + ' mi';
+  };
+  const fmtDur = s => {
+    const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+    return h ? `${h} h ${m} m` : `${m} min`;
+  };
+  const fmtTime = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const fmtDay = d => {
+    const today = new Date(); const t = new Date(today); t.setDate(today.getDate() + 1);
+    if (d.toDateString() === today.toDateString()) return 'today';
+    if (d.toDateString() === t.toDateString()) return 'tomorrow';
+    return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+
+  // Straight-line fallback if routing service is unreachable
+  const haversine = (a, b) => {
+    const R = 6371000, r = x => x * Math.PI / 180;
+    const dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+
+  const getPosition = () => new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('Location is not supported on this browser.'));
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      e => reject(new Error(
+        e.code === 1 ? 'Location permission denied. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using.'
+        : e.code === 3 ? 'Timed out getting your location. Tap Refresh to try again.'
+        : 'Could not get your location.')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+    );
+  });
+
+  async function getRoute(me) {
+    const url = `https://router.project-osrm.org/route/v1/driving/${me.lon},${me.lat};${TAOS.lon},${TAOS.lat}?overview=full&geometries=geojson`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Routing service error ' + res.status);
+    const data = await res.json();
+    if (data.code !== 'Ok' || !data.routes?.length) throw new Error('No driving route found.');
+    const r = data.routes[0];
+    return { meters: r.distance, seconds: r.duration, coords: r.geometry.coordinates.map(([x, y]) => [y, x]) };
+  }
+
+  async function update() {
+    if (busy) return;
+    busy = true;
+    $('refresh').disabled = true;
+    $('refresh').textContent = 'Updating…';
+    $('status').className = 'status';
+    $('status').textContent = 'Getting your location…';
+    try {
+      const me = await getPosition();
+
+      if (meMarker) meMarker.setLatLng([me.lat, me.lon]);
+      else meMarker = L.circleMarker([me.lat, me.lon], {
+        radius: 9, color: '#fff', weight: 3, fillColor: '#2f6f9f', fillOpacity: 1
+      }).addTo(map).bindTooltip('You', { permanent: true, direction: 'left', offset: [-8, 0] });
+
+      const from = `${me.lat},${me.lon}`;
+      $('apple').href = `https://maps.apple.com/?saddr=${from}&daddr=Taos,NM&dirflg=d`;
+      $('google').href = `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=Taos,NM&travelmode=driving`;
+
+      $('status').textContent = 'Calculating route…';
+      let route;
+      try {
+        route = await getRoute(me);
+      } catch (e) {
+        const m = haversine(me, TAOS);
+        $('dist').textContent = fmtMiles(m);
+        $('dur').textContent = '—';
+        $('eta').innerHTML = 'Straight-line distance only';
+        $('status').className = 'status err';
+        $('status').textContent = 'Couldn’t reach the routing service, showing distance as the crow flies. ' + e.message;
+        if (routeLine) map.removeLayer(routeLine);
+        routeLine = L.polyline([[me.lat, me.lon], [TAOS.lat, TAOS.lon]], { color: '#7a2e1d', weight: 3, dashArray: '6 8' }).addTo(map);
+        fit();
+        return;
+      }
+
+      $('dist').textContent = fmtMiles(route.meters);
+      $('dur').textContent = fmtDur(route.seconds);
+      const arrive = new Date(Date.now() + route.seconds * 1000);
+      $('eta').innerHTML = `Arrive around <strong>${fmtTime(arrive)}</strong> ${fmtDay(arrive)} if you leave now`;
+
+      if (routeLine) map.removeLayer(routeLine);
+      routeLine = L.polyline(route.coords, { color: '#c8643b', weight: 6, opacity: .9 }).addTo(map);
+      fit();
+
+      $('status').textContent = 'Drive time excludes live traffic. Open Apple or Google Maps for traffic-aware times.';
+    } catch (e) {
+      $('status').className = 'status err';
+      $('status').textContent = e.message;
+    } finally {
+      $('updated').textContent = 'Updated ' + fmtTime(new Date());
+      $('refresh').disabled = false;
+      $('refresh').textContent = 'Refresh';
+      busy = false;
+    }
+  }
+
+  function fit() {
+    const b = routeLine ? routeLine.getBounds() : L.latLngBounds([taosMarker.getLatLng()]);
+    const sheetH = document.querySelector('.sheet').offsetHeight;
+    map.fitBounds(b, { paddingTopLeft: [30, 150], paddingBottomRight: [30, sheetH + 30] });
+  }
+
+  $('refresh').addEventListener('click', update);
+
+  // Update every time the page is opened, or brought back to the front
+  update();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') update(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) update(); });
+}
+</script>
+</body>
+</html>
