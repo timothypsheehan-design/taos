@@ -47,6 +47,18 @@
   .stat span{font-size:13px;color:var(--muted)}
   .eta{grid-column:1/-1;font-size:15px;border-top:1px solid rgba(128,100,80,.25);padding-top:8px}
   .eta strong{color:var(--adobe)}
+  .dest{display:flex;gap:8px;margin-top:4px}
+  .dest input{flex:1;min-width:0;width:100%;min-height:48px;border-radius:12px;border:1.5px solid rgba(128,100,80,.4);padding:0 14px;
+    font:16px "Inter Tight",system-ui,sans-serif;background:rgba(255,255,255,.8);color:#241612}
+  .dest input:focus{outline:2px solid #2ecc40;outline-offset:1px;border-color:transparent}
+  .dest button{min-width:64px;min-height:48px;border:0;border-radius:12px;background:#2ecc40;color:#06290f;
+    font:700 16px "Inter Tight",system-ui,sans-serif;cursor:pointer}
+  .dest button:disabled{opacity:.6}
+  .hint{font-size:13px;color:var(--muted);margin-top:8px}
+  .hint.err{color:#b3261e}
+  .link{border:0;background:none;padding:4px 2px;margin-left:6px;font:600 14px "Inter Tight",system-ui,sans-serif;
+    color:#007aff;cursor:pointer;vertical-align:middle}
+  .row a[aria-disabled="true"]{opacity:.45;pointer-events:none}
   .dots{display:flex;justify-content:center;gap:2px;margin-top:6px}
   .dots button{width:22px;height:22px;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
   .dots button::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.4;transition:all .2s}
@@ -229,13 +241,40 @@
     { name: 'Wichita Falls', st: 'TX', lat: 33.9137, lon: -98.4934 },
     { name: 'Amarillo',      st: 'TX', lat: 35.2220, lon: -101.8313 },
     { name: 'Tucumcari',     st: 'NM', lat: 35.1717, lon: -103.7250 },
-    { name: 'Santa Fe',      st: 'NM', lat: 35.6870, lon: -105.9378 }
+    { name: 'Santa Fe',      st: 'NM', lat: 35.6870, lon: -105.9378 },
+    { custom: true, name: null, st: '', lat: null, lon: null }   // "Where do you want to go?"
   ];
+  const CUSTOM = PLACES.length - 1;
+  try {
+    const saved = JSON.parse(localStorage.getItem('customDest') || 'null');
+    if (saved && isFinite(saved.lat) && isFinite(saved.lon)) Object.assign(PLACES[CUSTOM], saved);
+  } catch (e) {}
   const $ = id => document.getElementById(id);
-  const label = p => `${p.name}, ${p.st}`;
+  const label = p => p.name ? (p.st ? `${p.name}, ${p.st}` : p.name) : 'your destination';
 
   // Build one swipeable card per destination
-  $('pager').innerHTML = PLACES.map((p, i) => `
+  const statsHTML = i => `
+      <div class="stats">
+        <div class="stat"><b id="dist${i}">—</b><span>driving distance</span></div>
+        <div class="stat"><b id="dur${i}">—</b><span>est. drive time</span></div>
+        <div class="eta" id="eta${i}">Arrive around <strong>—</strong></div>
+      </div>`;
+  $('pager').innerHTML = PLACES.map((p, i) => p.custom ? `
+    <article class="card" aria-label="Where do you want to go?">
+      <div id="askView">
+        <h2><b>Where do you want to go?</b></h2>
+        <form id="destForm" class="dest">
+          <input id="destInput" type="text" inputmode="search" enterkeyhint="go" autocomplete="off"
+                 autocapitalize="words" placeholder="Town, address or place" aria-label="Destination">
+          <button type="submit" id="destGo">Go</button>
+        </form>
+        <div class="hint" id="destMsg">For example: Austin, TX, or Grand Canyon</div>
+      </div>
+      <div id="showView" hidden>
+        <h2><b id="cName"></b><span id="cSt"></span><button type="button" id="changeDest" class="link">Change</button></h2>
+        ${statsHTML(i)}
+      </div>
+    </article>` : `
     <article class="card" aria-label="${label(p)}">
       <h2><b>${p.name}</b>, ${p.st}</h2>
       <div class="stats">
@@ -245,7 +284,7 @@
       </div>
     </article>`).join('');
   $('dots').innerHTML = PLACES.map((p, i) =>
-    `<button type="button" aria-label="${label(p)}" data-i="${i}"></button>`).join('');
+    `<button type="button" aria-label="${p.custom ? 'Where do you want to go?' : label(p)}" data-i="${i}"></button>`).join('');
 
   const map = L.map('map', { zoomControl: false, attributionControl: true })
     .setView([PLACES[0].lat, PLACES[0].lon], 7);
@@ -254,9 +293,10 @@
   }).addTo(map);
 
   // A marker for every destination; the selected one is green and labelled
-  const markers = PLACES.map(p => L.circleMarker([p.lat, p.lon], {
+  const makeMarker = p => L.circleMarker([p.lat, p.lon], {
     radius: 4.5, color: '#000', weight: 1, fillColor: '#fff', fillOpacity: 1
-  }).addTo(map));
+  }).addTo(map);
+  const markers = PLACES.map(p => p.lat == null ? null : makeMarker(p));
 
   let me = null, meMarker = null, routeLine = null, routeBounds = null, busy = false;
   let current = 0;
@@ -329,18 +369,22 @@
   function show(i) {
     current = i;
     const p = PLACES[i];
-    $('title').textContent = 'Drive to ' + label(p);
+    $('title').textContent = p.name ? 'Drive to ' + label(p) : 'Where do you want to go?';
     document.querySelectorAll('#dots button').forEach((d, k) => d.setAttribute('aria-current', k === i));
 
     markers.forEach((m, k) => {
+      if (!m) return;
       m.unbindTooltip();
       m.setStyle(k === i
         ? { radius: 6.75, fillColor: '#2ecc40' }
         : { radius: 4.5, fillColor: '#fff' });
     });
-    markers[i].bringToFront().bindTooltip(p.name, { permanent: true, direction: 'right', offset: [8, 0] });
+    if (markers[i]) markers[i].bringToFront().bindTooltip(p.name, { permanent: true, direction: 'right', offset: [8, 0] });
 
-    const dest = encodeURIComponent(label(p));
+    // Custom places go by exact coordinates; the listed towns by name
+    const dest = p.custom ? `${p.lat},${p.lon}` : encodeURIComponent(label(p));
+    const noDest = p.lat == null;
+    ['apple', 'google'].forEach(id => $(id).setAttribute('aria-disabled', noDest));
     const from = me ? `${me.lat},${me.lon}` : '';
     $('apple').href = `https://maps.apple.com/?${from ? 'saddr=' + from + '&' : ''}daddr=${dest}&dirflg=d`;
     $('google').href = `https://www.google.com/maps/dir/?api=1${from ? '&origin=' + from : ''}&destination=${dest}&travelmode=driving`;
@@ -353,6 +397,14 @@
     const p = PLACES[current], r = routes[current];
     const st = $('status');
     st.className = 'status';
+    if (p.lat == null) {
+      st.textContent = 'Type where you want to go, then tap Go.';
+      const pts = PLACES.filter(q => q.lat != null).map(q => [q.lat, q.lon]);
+      if (me) pts.push([me.lat, me.lon]);
+      routeBounds = L.latLngBounds(pts);
+      fit();
+      return;
+    }
     if (!me) { routeBounds = L.latLngBounds([[p.lat, p.lon]]); fit(); return; }
     if (!r) {
       st.textContent = 'Calculating route…';
@@ -374,7 +426,7 @@
       st.textContent = 'Drive time excludes live traffic. Swipe for other towns.';
     }
     if (meMarker) meMarker.bringToFront();
-    markers[current].bringToFront();
+    if (markers[current]) markers[current].bringToFront();
     fit();
   }
 
@@ -388,7 +440,7 @@
     const order = [current, ...PLACES.map((_, i) => i).filter(i => i !== current)];
     for (const i of order) {
       if (run !== fetchRun) return;
-      if (routes[i]) continue;
+      if (routes[i] || PLACES[i].lat == null) continue;
       try { routes[i] = await getRoute(me, PLACES[i]); }
       catch (e) { routes[i] = { error: e.message }; }
       if (run !== fetchRun) return;
@@ -450,10 +502,79 @@
     if (b) goTo(+b.dataset.i);
   });
   document.addEventListener('keydown', e => {
+    if (e.target.closest('input')) return;
     if (e.key === 'ArrowRight') goTo(current + 1);
     if (e.key === 'ArrowLeft') goTo(current - 1);
   });
   window.addEventListener('resize', () => { pager.scrollLeft = current * pager.clientWidth; });
+
+  // ---- Custom destination ("Where do you want to go?") ----
+  function showCustomView(editing) {
+    const p = PLACES[CUSTOM];
+    const has = p.lat != null && !editing;
+    $('askView').hidden = has;
+    $('showView').hidden = !has;
+    if (has) {
+      $('cName').textContent = p.name;
+      $('cSt').textContent = p.st ? ', ' + p.st : '';
+    }
+  }
+
+  async function geocode(q) {
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q=' + encodeURIComponent(q);
+    const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+    if (!res.ok) throw new Error('Search service error ' + res.status);
+    const [hit] = await res.json();
+    if (!hit) throw new Error('Couldn’t find “' + q + '”. Try adding a state, like “Austin, TX”.');
+    const a = hit.address || {};
+    const name = hit.name || a.city || a.town || a.village || hit.display_name.split(',')[0];
+    const st = a['ISO3166-2-lvl4']?.startsWith('US-') ? a['ISO3166-2-lvl4'].slice(3) : (a.state || a.country || '');
+    return { name, st: st === name ? '' : st, lat: +hit.lat, lon: +hit.lon };
+  }
+
+  $('destForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = $('destInput').value.trim();
+    const msg = $('destMsg');
+    if (!q) { $('destInput').focus(); return; }
+    $('destInput').blur();
+    $('destGo').disabled = true;
+    msg.className = 'hint';
+    msg.textContent = 'Searching…';
+    try {
+      const place = await geocode(q);
+      Object.assign(PLACES[CUSTOM], place);
+      try { localStorage.setItem('customDest', JSON.stringify(place)); } catch (e) {}
+      if (markers[CUSTOM]) markers[CUSTOM].setLatLng([place.lat, place.lon]);
+      else markers[CUSTOM] = makeMarker(place);
+      delete routes[CUSTOM];
+      ['dist', 'dur'].forEach(k => $(k + CUSTOM).textContent = '—');
+      $('eta' + CUSTOM).innerHTML = 'Arrive around <strong>—</strong>';
+      msg.textContent = 'For example: Austin, TX, or Grand Canyon';
+      showCustomView(false);
+      show(CUSTOM);
+      if (me) {
+        const run = fetchRun;
+        try { routes[CUSTOM] = await getRoute(me, PLACES[CUSTOM]); }
+        catch (err) { routes[CUSTOM] = { error: err.message }; }
+        if (run === fetchRun) { paintCard(CUSTOM); if (current === CUSTOM) drawRoute(); }
+      }
+    } catch (err) {
+      msg.className = 'hint err';
+      msg.textContent = err.message;
+    } finally {
+      $('destGo').disabled = false;
+    }
+  });
+
+  $('changeDest').addEventListener('click', () => {
+    showCustomView(true);
+    $('destInput').value = label(PLACES[CUSTOM]);
+    $('destInput').focus();
+    $('destInput').select();
+  });
+
+  showCustomView(false);
 
   $('refresh').addEventListener('click', update);
 
