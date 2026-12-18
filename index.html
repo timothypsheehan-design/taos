@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
-<title>To Taos</title>
+<title>To Taos (dog)</title>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -77,6 +77,24 @@
   .err{color:#b3261e}
   .leaflet-control-attribution{font-size:10px}
   .leaflet-top{top:calc(env(safe-area-inset-top) + 132px)}
+  /* Running dog behind your location dot */
+  .dog{pointer-events:none}
+  .dog svg{display:block;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+  .dog .leg{transform-box:fill-box;transform-origin:50% 8%;animation:dogRun .34s linear infinite}
+  .dog .lf{animation-delay:-.17s}
+  .dog .far{opacity:.75}
+  .dog .bf.far{animation-delay:-.04s}.dog .lf.far{animation-delay:-.21s}
+  .dog .body{animation:dogBob .17s ease-in-out infinite alternate}
+  .dog .tail{transform-box:fill-box;transform-origin:100% 100%;animation:dogWag .2s ease-in-out infinite alternate}
+  .dog .ear{transform-box:fill-box;transform-origin:50% 0;animation:dogEar .17s ease-in-out infinite alternate}
+  .dog .puff{animation:dogPuff .68s linear infinite;opacity:0}
+  .dog .puff.p2{animation-delay:-.34s}
+  @keyframes dogRun{0%,100%{transform:rotate(32deg)}50%{transform:rotate(-32deg)}}
+  @keyframes dogBob{to{transform:translateY(-1.6px)}}
+  @keyframes dogWag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+  @keyframes dogEar{from{transform:rotate(-6deg)}to{transform:rotate(14deg)}}
+  @keyframes dogPuff{0%{opacity:.55;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(-14px,-4px) scale(1.4)}}
+  @media (prefers-reduced-motion:reduce){.dog *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -300,6 +318,40 @@
   }).addTo(map);
   const markers = PLACES.map(p => p.lat == null ? null : makeMarker(p));
 
+  // Dog sits above the route line but below your blue dot
+  map.createPane('dog').style.zIndex = 450;
+  map.createPane('me').style.zIndex = 460;
+  map.getPane('dog').style.pointerEvents = 'none';
+  // Black border collie (white blaze, muzzle, chest and front paws), running in place
+  const DOG_SVG = `
+    <svg width="94" height="57" viewBox="0 0 72 44" aria-hidden="true">
+      <ellipse cx="34" cy="41.6" rx="19" ry="2.4" fill="#000" opacity=".25"/>
+      <circle class="puff" cx="11" cy="38" r="3" fill="#e9dcc8"/>
+      <circle class="puff p2" cx="14" cy="37" r="2.5" fill="#e9dcc8"/>
+      <!-- far legs -->
+      <g class="leg bk far"><rect x="18" y="21" width="4.4" height="16" rx="2.2" fill="#0c0c0f"/></g>
+      <g class="leg lf far"><rect x="45" y="21" width="4" height="16" rx="2" fill="#0c0c0f"/><rect x="45" y="31" width="4" height="6" rx="2" fill="#d9d6cf"/></g>
+      <g class="body">
+        <path class="tail" d="M18 15 C11 11 5 13 1.5 19.5 C4 18.6 6 19.8 7.5 21.5 C9 19.5 11.5 20 13 21.5 C14.5 19 16.5 18 18.5 18.5Z" fill="#141418"/>
+        <path d="M17 18 C17 12 26 11 34 12 C42 12.5 47 11 51 13 C54 16 53 23 49 26 C42 29 26 29 20 26 C17 24 16.5 21 17 18Z" fill="#17171b"/>
+        <path d="M22 14 C30 11.5 40 12 47 12.5" fill="none" stroke="#34343d" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="48.5" cy="22" rx="3.6" ry="4.8" fill="#f2efe9"/>
+        <path d="M48 16 C50 10 53 8 57 8 C61 8.5 62.5 11 62.5 13 L66.5 14.6 C67 16.8 65 18 62.5 18 L56 18.5 C52 19.5 49 19 48 16Z" fill="#17171b"/>
+        <path d="M57.5 8.4 C57 11 58.5 13 61 14.4 L66.5 14.6 C67 16.8 65 18 62.5 18 L58 18 C57 16 57 12 57.5 8.4Z" fill="#f2efe9"/>
+        <circle cx="66.6" cy="15" r="1.4" fill="#0c0c0f"/>
+        <path d="M58.5 18.2 Q61.5 22.5 64 18.4Z" fill="#ff8a9b"/>
+        <path d="M58 18 L64.6 18" stroke="#0c0c0f" stroke-width=".7"/>
+        <circle cx="58.6" cy="11.3" r="1.1" fill="#7a5a2a"/><circle cx="58.9" cy="11" r=".35" fill="#fff"/>
+        <path class="ear" d="M52.5 9.5 L53.6 2.5 L57 8.2Z" fill="#17171b"/>
+        <path d="M53.6 2.5 L55.4 5.2 L54.2 5.6Z" fill="#0c0c0f"/>
+      </g>
+      <!-- near legs -->
+      <g class="leg bk"><rect x="21" y="22" width="4.8" height="16" rx="2.4" fill="#1e1e23"/></g>
+      <g class="leg lf"><rect x="42" y="22" width="4.4" height="16" rx="2.2" fill="#1e1e23"/><rect x="42" y="31" width="4.4" height="7" rx="2.2" fill="#f2efe9"/></g>
+    </svg>`;
+  const dogIcon = L.divIcon({ className: 'dog', html: DOG_SVG, iconSize: [94, 57], iconAnchor: [84, 44] });
+  let dogMarker = null;
+
   let me = null, meMarker = null, routeLine = null, routeBounds = null, busy = false;
   let current = 0;
   let routes = {};         // index -> route result (or {error})
@@ -434,7 +486,7 @@
 
   function fit() {
     const sheetH = document.querySelector('.sheet').offsetHeight;
-    map.fitBounds(routeBounds, { paddingTopLeft: [30, 150], paddingBottomRight: [30, sheetH + 30], maxZoom: 12 });
+    map.fitBounds(routeBounds, { paddingTopLeft: [90, 160], paddingBottomRight: [70, sheetH + 30], maxZoom: 12 });
   }
 
   // Fetch routes one at a time (the free router dislikes bursts), current page first
@@ -461,10 +513,13 @@
     $('status').textContent = 'Getting your location…';
     try {
       me = await getPosition();
-      if (meMarker) meMarker.setLatLng([me.lat, me.lon]);
-      else meMarker = L.circleMarker([me.lat, me.lon], {
-        radius: 9, color: '#fff', weight: 3, fillColor: '#2f6f9f', fillOpacity: 1
-      }).addTo(map).bindTooltip('You', { permanent: true, direction: 'left', offset: [-8, 0] });
+      if (meMarker) { meMarker.setLatLng([me.lat, me.lon]); dogMarker.setLatLng([me.lat, me.lon]); }
+      else {
+        dogMarker = L.marker([me.lat, me.lon], { icon: dogIcon, pane: 'dog', interactive: false, keyboard: false }).addTo(map);
+        meMarker = L.circleMarker([me.lat, me.lon], {
+          pane: 'me', radius: 9, color: '#fff', weight: 3, fillColor: '#2f6f9f', fillOpacity: 1
+        }).addTo(map).bindTooltip('You', { permanent: true, direction: 'right', offset: [10, 0] });
+      }
 
       routes = {};
       const run = ++fetchRun;
