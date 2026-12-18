@@ -36,16 +36,29 @@
     bottom:calc(env(safe-area-inset-bottom) + 10px);
     background:var(--card);border-radius:20px;padding:16px 16px 14px;
     box-shadow:0 10px 30px rgba(0,0,0,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;margin:0 -16px;overscroll-behavior-x:contain}
+  .pager::-webkit-scrollbar{display:none}
+  .card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 16px}
+  .card h2{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--muted)}
+  .card h2 b{color:var(--ink);font-size:19px;font-weight:800}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
   .stat b{display:block;font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
   .stat span{font-size:13px;color:var(--muted)}
   .eta{grid-column:1/-1;font-size:15px;border-top:1px solid rgba(128,100,80,.25);padding-top:8px}
   .eta strong{color:var(--adobe)}
-  .status{font-size:13px;color:var(--muted);margin-top:8px;min-height:1.2em}
+  .dots{display:flex;justify-content:center;gap:2px;margin-top:6px}
+  .dots button{width:22px;height:22px;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
+  .dots button::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.4;transition:all .2s}
+  .dots button[aria-current="true"]::after{opacity:1;background:#2ecc40;width:18px;border-radius:4px}
+  .status{font-size:13px;color:var(--muted);margin-top:4px;min-height:1.2em}
   .row{display:flex;gap:8px;margin-top:12px}
   .row a,.row button{flex:1;min-height:44px;border:0;border-radius:12px;font:600 15px "Inter Tight",system-ui,sans-serif;
     display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
-  #refresh{background:var(--adobe);color:#fff}
+  #refresh{background:#34a853;color:#fff}
+  #refresh:disabled{opacity:.7}
+  .row a#apple{background:#007aff;color:#fff}
+  .row a#google{background:#fbbc05;color:#202124}
   .row a{background:rgba(128,100,80,.14);color:var(--ink)}
   .err{color:#b3261e}
   .leaflet-control-attribution{font-size:10px}
@@ -190,42 +203,65 @@
     <rect y="130" width="400" height="10" fill="url(#ground)"/>
     <rect width="400" height="140" fill="url(#shade)"/>
   </svg>
-  <h1>Drive to Taos, NM</h1>
+  <h1 id="title">Drive to Taos, NM</h1>
   <p id="updated">Finding your location…</p>
 </header>
 
 <section class="sheet">
-  <div class="stats">
-    <div class="stat"><b id="dist">—</b><span>driving distance</span></div>
-    <div class="stat"><b id="dur">—</b><span>est. drive time</span></div>
-    <div class="eta" id="eta">Arrive around <strong>—</strong></div>
-  </div>
+  <div class="pager" id="pager" aria-label="Destinations, swipe to change"></div>
+  <div class="dots" id="dots"></div>
   <div class="status" id="status"></div>
   <div class="row">
-    <button id="refresh" type="button">Refresh</button>
+    <button id="refresh" type="button">Yat now?</button>
     <a id="apple" href="https://maps.apple.com/?daddr=Taos,NM&dirflg=d">Apple Maps</a>
-    <a id="google" href="https://www.google.com/maps/dir/?api=1&destination=Taos,NM&travelmode=driving">Google</a>
+    <a id="google" href="https://www.google.com/maps/dir/?api=1&destination=Taos,NM&travelmode=driving">Google Maps</a>
   </div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-  // Taos Plaza, Taos, New Mexico
-  const TAOS = { lat: 36.4072, lon: -105.5731 };
+  // Destinations, in swipe order (Taos first)
+  const PLACES = [
+    { name: 'Taos',          st: 'NM', lat: 36.4072, lon: -105.5731 },
+    { name: 'Shreveport',    st: 'LA', lat: 32.5252, lon: -93.7502 },
+    { name: 'Dallas',        st: 'TX', lat: 32.7767, lon: -96.7970 },
+    { name: 'Wichita Falls', st: 'TX', lat: 33.9137, lon: -98.4934 },
+    { name: 'Amarillo',      st: 'TX', lat: 35.2220, lon: -101.8313 },
+    { name: 'Tucumcari',     st: 'NM', lat: 35.1717, lon: -103.7250 },
+    { name: 'Santa Fe',      st: 'NM', lat: 35.6870, lon: -105.9378 }
+  ];
   const $ = id => document.getElementById(id);
+  const label = p => `${p.name}, ${p.st}`;
+
+  // Build one swipeable card per destination
+  $('pager').innerHTML = PLACES.map((p, i) => `
+    <article class="card" aria-label="${label(p)}">
+      <h2><b>${p.name}</b>, ${p.st}</h2>
+      <div class="stats">
+        <div class="stat"><b id="dist${i}">—</b><span>driving distance</span></div>
+        <div class="stat"><b id="dur${i}">—</b><span>est. drive time</span></div>
+        <div class="eta" id="eta${i}">Arrive around <strong>—</strong></div>
+      </div>
+    </article>`).join('');
+  $('dots').innerHTML = PLACES.map((p, i) =>
+    `<button type="button" aria-label="${label(p)}" data-i="${i}"></button>`).join('');
 
   const map = L.map('map', { zoomControl: false, attributionControl: true })
-    .setView([TAOS.lat, TAOS.lon], 7);
+    .setView([PLACES[0].lat, PLACES[0].lon], 7);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
 
-  const taosMarker = L.circleMarker([TAOS.lat, TAOS.lon], {
-    radius: 9, color: '#fff', weight: 3, fillColor: '#c8643b', fillOpacity: 1
-  }).addTo(map).bindTooltip('Taos', { permanent: true, direction: 'right', offset: [8, 0] });
+  // A marker for every destination; the selected one is green and labelled
+  const markers = PLACES.map(p => L.circleMarker([p.lat, p.lon], {
+    radius: 4.5, color: '#000', weight: 1, fillColor: '#fff', fillOpacity: 1
+  }).addTo(map));
 
-  let meMarker = null, routeLine = null, busy = false;
+  let me = null, meMarker = null, routeLine = null, routeBounds = null, busy = false;
+  let current = 0;
+  let routes = {};         // index -> route result (or {error})
+  let fetchRun = 0;
 
   const fmtMiles = m => {
     const mi = m / 1609.344;
@@ -257,20 +293,109 @@
       p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
       e => reject(new Error(
         e.code === 1 ? 'Location permission denied. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using.'
-        : e.code === 3 ? 'Timed out getting your location. Tap Refresh to try again.'
+        : e.code === 3 ? 'Timed out getting your location. Tap “Yat now?” to try again.'
         : 'Could not get your location.')),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
     );
   });
 
-  async function getRoute(me) {
-    const url = `https://router.project-osrm.org/route/v1/driving/${me.lon},${me.lat};${TAOS.lon},${TAOS.lat}?overview=full&geometries=geojson`;
+  async function getRoute(from, to) {
+    const url = `https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
     const res = await fetch(url);
     if (!res.ok) throw new Error('Routing service error ' + res.status);
     const data = await res.json();
     if (data.code !== 'Ok' || !data.routes?.length) throw new Error('No driving route found.');
     const r = data.routes[0];
     return { meters: r.distance, seconds: r.duration, coords: r.geometry.coordinates.map(([x, y]) => [y, x]) };
+  }
+
+  // Fill one card's numbers
+  function paintCard(i) {
+    const r = routes[i];
+    if (!r) return;
+    if (r.error) {
+      $('dist' + i).textContent = fmtMiles(haversine(me, PLACES[i]));
+      $('dur' + i).textContent = '—';
+      $('eta' + i).textContent = 'Straight-line distance only';
+      return;
+    }
+    $('dist' + i).textContent = fmtMiles(r.meters);
+    $('dur' + i).textContent = fmtDur(r.seconds);
+    const arrive = new Date(Date.now() + r.seconds * 1000);
+    $('eta' + i).innerHTML = `Arrive around <strong>${fmtTime(arrive)}</strong> ${fmtDay(arrive)} if you leave now`;
+  }
+
+  // Show the selected destination on the map, header and buttons
+  function show(i) {
+    current = i;
+    const p = PLACES[i];
+    $('title').textContent = 'Drive to ' + label(p);
+    document.querySelectorAll('#dots button').forEach((d, k) => d.setAttribute('aria-current', k === i));
+
+    markers.forEach((m, k) => {
+      m.unbindTooltip();
+      m.setStyle(k === i
+        ? { radius: 6.75, fillColor: '#2ecc40' }
+        : { radius: 4.5, fillColor: '#fff' });
+    });
+    markers[i].bringToFront().bindTooltip(p.name, { permanent: true, direction: 'right', offset: [8, 0] });
+
+    const dest = encodeURIComponent(label(p));
+    const from = me ? `${me.lat},${me.lon}` : '';
+    $('apple').href = `https://maps.apple.com/?${from ? 'saddr=' + from + '&' : ''}daddr=${dest}&dirflg=d`;
+    $('google').href = `https://www.google.com/maps/dir/?api=1${from ? '&origin=' + from : ''}&destination=${dest}&travelmode=driving`;
+
+    drawRoute();
+  }
+
+  function drawRoute() {
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    const p = PLACES[current], r = routes[current];
+    const st = $('status');
+    st.className = 'status';
+    if (!me) { routeBounds = L.latLngBounds([[p.lat, p.lon]]); fit(); return; }
+    if (!r) {
+      st.textContent = 'Calculating route…';
+      routeBounds = L.latLngBounds([[me.lat, me.lon], [p.lat, p.lon]]);
+      fit();
+      return;
+    }
+    if (r.error) {
+      routeLine = L.polyline([[me.lat, me.lon], [p.lat, p.lon]], { color: '#7a2e1d', weight: 3, dashArray: '6 8' }).addTo(map);
+      routeBounds = routeLine.getBounds();
+      st.className = 'status err';
+      st.textContent = 'Couldn’t reach the routing service, showing distance as the crow flies.';
+    } else {
+      routeLine = L.layerGroup([
+        L.polyline(r.coords, { color: '#fff', weight: 9, opacity: .85 }),
+        L.polyline(r.coords, { color: '#ff7a1a', weight: 5, opacity: 1 })
+      ]).addTo(map);
+      routeBounds = L.latLngBounds(r.coords);
+      st.textContent = 'Drive time excludes live traffic. Swipe for other towns.';
+    }
+    if (meMarker) meMarker.bringToFront();
+    markers[current].bringToFront();
+    fit();
+  }
+
+  function fit() {
+    const sheetH = document.querySelector('.sheet').offsetHeight;
+    map.fitBounds(routeBounds, { paddingTopLeft: [30, 150], paddingBottomRight: [30, sheetH + 30], maxZoom: 12 });
+  }
+
+  // Fetch routes one at a time (the free router dislikes bursts), current page first
+  async function fetchAll(run) {
+    const order = [current, ...PLACES.map((_, i) => i).filter(i => i !== current)];
+    for (const i of order) {
+      if (run !== fetchRun) return;
+      if (routes[i]) continue;
+      try { routes[i] = await getRoute(me, PLACES[i]); }
+      catch (e) { routes[i] = { error: e.message }; }
+      if (run !== fetchRun) return;
+      paintCard(i);
+      if (i === current) drawRoute();
+      await new Promise(r => setTimeout(r, 350));
+    }
   }
 
   async function update() {
@@ -281,64 +406,59 @@
     $('status').className = 'status';
     $('status').textContent = 'Getting your location…';
     try {
-      const me = await getPosition();
-
+      me = await getPosition();
       if (meMarker) meMarker.setLatLng([me.lat, me.lon]);
       else meMarker = L.circleMarker([me.lat, me.lon], {
         radius: 9, color: '#fff', weight: 3, fillColor: '#2f6f9f', fillOpacity: 1
       }).addTo(map).bindTooltip('You', { permanent: true, direction: 'left', offset: [-8, 0] });
 
-      const from = `${me.lat},${me.lon}`;
-      $('apple').href = `https://maps.apple.com/?saddr=${from}&daddr=Taos,NM&dirflg=d`;
-      $('google').href = `https://www.google.com/maps/dir/?api=1&origin=${from}&destination=Taos,NM&travelmode=driving`;
-
-      $('status').textContent = 'Calculating route…';
-      let route;
-      try {
-        route = await getRoute(me);
-      } catch (e) {
-        const m = haversine(me, TAOS);
-        $('dist').textContent = fmtMiles(m);
-        $('dur').textContent = '—';
-        $('eta').innerHTML = 'Straight-line distance only';
-        $('status').className = 'status err';
-        $('status').textContent = 'Couldn’t reach the routing service, showing distance as the crow flies. ' + e.message;
-        if (routeLine) map.removeLayer(routeLine);
-        routeLine = L.polyline([[me.lat, me.lon], [TAOS.lat, TAOS.lon]], { color: '#7a2e1d', weight: 3, dashArray: '6 8' }).addTo(map);
-        fit();
-        return;
-      }
-
-      $('dist').textContent = fmtMiles(route.meters);
-      $('dur').textContent = fmtDur(route.seconds);
-      const arrive = new Date(Date.now() + route.seconds * 1000);
-      $('eta').innerHTML = `Arrive around <strong>${fmtTime(arrive)}</strong> ${fmtDay(arrive)} if you leave now`;
-
-      if (routeLine) map.removeLayer(routeLine);
-      routeLine = L.polyline(route.coords, { color: '#c8643b', weight: 6, opacity: .9 }).addTo(map);
-      fit();
-
-      $('status').textContent = 'Drive time excludes live traffic. Open Apple or Google Maps for traffic-aware times.';
+      routes = {};
+      const run = ++fetchRun;
+      show(current);
+      await fetchAll(run);
     } catch (e) {
       $('status').className = 'status err';
       $('status').textContent = e.message;
     } finally {
       $('updated').textContent = 'Updated ' + fmtTime(new Date());
       $('refresh').disabled = false;
-      $('refresh').textContent = 'Refresh';
+      $('refresh').textContent = 'Yat now?';
       busy = false;
     }
   }
 
-  function fit() {
-    const b = routeLine ? routeLine.getBounds() : L.latLngBounds([taosMarker.getLatLng()]);
-    const sheetH = document.querySelector('.sheet').offsetHeight;
-    map.fitBounds(b, { paddingTopLeft: [30, 150], paddingBottomRight: [30, sheetH + 30] });
-  }
+  // Swiping between pages
+  const pager = $('pager');
+  let scrollT;
+  pager.addEventListener('scroll', () => {
+    clearTimeout(scrollT);
+    scrollT = setTimeout(() => {
+      const i = Math.round(pager.scrollLeft / pager.clientWidth);
+      if (i !== current && PLACES[i]) show(i);
+    }, 80);
+  }, { passive: true });
+  pager.addEventListener('scrollend', () => {
+    const i = Math.round(pager.scrollLeft / pager.clientWidth);
+    if (i !== current && PLACES[i]) show(i);
+  });
+  const goTo = i => {
+    i = Math.max(0, Math.min(PLACES.length - 1, i));
+    pager.scrollTo({ left: i * pager.clientWidth, behavior: 'smooth' });
+  };
+  $('dots').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) goTo(+b.dataset.i);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') goTo(current + 1);
+    if (e.key === 'ArrowLeft') goTo(current - 1);
+  });
+  window.addEventListener('resize', () => { pager.scrollLeft = current * pager.clientWidth; });
 
   $('refresh').addEventListener('click', update);
 
   // Update every time the page is opened, or brought back to the front
+  show(0);
   update();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') update(); });
   window.addEventListener('pageshow', e => { if (e.persisted) update(); });
