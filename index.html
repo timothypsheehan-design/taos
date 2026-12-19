@@ -250,12 +250,9 @@
 <div class="music" id="music">
   <button id="musicBtn" type="button" aria-label="Play music"></button>
   <input id="vol" type="range" min="0" max="100" value="60" aria-label="Music volume">
-  <span class="hint">Add song.mp3 or song.m4a to play music</span>
+  <span class="hint" id="musicHint">No song for this page</span>
 </div>
-<audio id="song" loop preload="auto" playsinline>
-  <source src="song.mp3" type="audio/mpeg">
-  <source src="song.m4a" type="audio/mp4">
-</audio>
+<audio id="song" loop preload="auto" playsinline></audio>
 
 <section class="sheet">
   <div class="pager" id="pager" aria-label="Destinations, swipe to change"></div>
@@ -434,6 +431,7 @@
   // Show the selected destination on the map, header and buttons
   function show(i) {
     current = i;
+    if (window.__pageMusic) window.__pageMusic(i);
     const p = PLACES[i];
     $('title').textContent = p.name ? 'Drive to ' + label(p) : 'Where do you want to go?';
     document.querySelectorAll('#dots button').forEach((d, k) => d.setAttribute('aria-current', k === i));
@@ -698,27 +696,40 @@
 
   showCustomView(false);
 
-  // ---- Background music with a volume slider ----
+  // ---- Background music: a different song for each page, with a volume slider ----
+  // Files (next to index.html): song-taos, song-shreveport, song-dallas, song-wichita-falls,
+  // song-amarillo, song-tucumcari, song-santa-fe, song-custom  (.m4a or .mp3).
+  // A page without its own song plays song.m4a / song.mp3 if present.
   {
-    const audio = $('song'), btn = $('musicBtn'), vol = $('vol');
+    const audio = $('song'), btn = $('musicBtn'), vol = $('vol'), box = $('music');
+    const SLUGS = ['taos', 'shreveport', 'dallas', 'wichita-falls', 'amarillo', 'tucumcari', 'santa-fe', 'custom'];
     const PLAY  = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3.2v11.6L14.5 9z" fill="currentColor"/></svg>';
     const PAUSE = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="4" y="3" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="10.4" y="3" width="3.6" height="12" rx="1" fill="currentColor"/></svg>';
-    let ctx = null, gain = null, wantPlay = true;
+    let ctx = null, volGain = null, fadeGain = null, wantPlay = true, curSrc = null, token = 0, page = 0;
+    const positions = {};      // where each song was when you swiped away
+    const exists = {};         // file name -> true/false (checked once)
     try {
       const v = localStorage.getItem('musicVol'); if (v !== null) vol.value = v;
       if (localStorage.getItem('musicOff') === '1') wantPlay = false;
     } catch (e) {}
-    // iPhones ignore audio.volume, so volume goes through a Web Audio gain control
-    const setVol = () => { const v = (vol.value / 100) ** 2; if (gain) gain.gain.value = v; else audio.volume = v; };
+    const level = () => (vol.value / 100) ** 2;
+    const setVol = () => { if (volGain) volGain.gain.value = level(); else audio.volume = level(); };
     function ensureGraph() {
       if (ctx) return;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       try {
-        ctx = new AC(); gain = ctx.createGain();
-        ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
+        ctx = new AC(); volGain = ctx.createGain(); fadeGain = ctx.createGain();
+        ctx.createMediaElementSource(audio).connect(fadeGain).connect(volGain).connect(ctx.destination);
         audio.volume = 1; setVol();
-      } catch (e) { ctx = null; gain = null; }
+      } catch (e) { ctx = null; volGain = fadeGain = null; }
+    }
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    async function fade(to, ms) {
+      if (!fadeGain) return;
+      const g = fadeGain.gain, now = ctx.currentTime;
+      g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(to, now + ms / 1000);
+      await sleep(ms);
     }
     const paint = () => {
       const on = !audio.paused;
@@ -727,33 +738,68 @@
     };
     async function play() {
       ensureGraph();
-      try { if (ctx && ctx.state === 'suspended') await ctx.resume(); await audio.play(); } catch (e) {}
+      try { if (ctx && ctx.state === 'suspended') await ctx.resume(); if (audio.src) await audio.play(); } catch (e) {}
       paint();
     }
+    async function has(name) {
+      if (name in exists) return exists[name];
+      try { const r = await fetch(name, { method: 'HEAD', cache: 'no-store' }); exists[name] = r.ok; }
+      catch (e) { exists[name] = false; }
+      return exists[name];
+    }
+    async function songFor(i) {
+      const slug = SLUGS[i] || 'custom';
+      for (const name of [`song-${slug}.m4a`, `song-${slug}.mp3`, 'song.m4a', 'song.mp3'])
+        if (await has(name)) return name;
+      return null;
+    }
+    async function switchTo(i) {
+      page = i;
+      const my = ++token;
+      const src = await songFor(i);
+      if (my !== token) return;
+      if (!src) {                                  // nothing to play on this page
+        if (!audio.paused) { await fade(0, 350); if (my !== token) return; }
+        if (curSrc) positions[curSrc] = audio.currentTime;
+        audio.pause(); curSrc = null; audio.removeAttribute('src'); audio.load();
+        box.classList.add('missing'); btn.disabled = true; paint();
+        return;
+      }
+      box.classList.remove('missing'); btn.disabled = false;
+      if (src === curSrc) return;
+      const playing = !audio.paused;
+      if (playing) { await fade(0, 350); if (my !== token) return; }
+      if (curSrc) positions[curSrc] = audio.currentTime;
+      curSrc = src;
+      audio.src = src;
+      const at = positions[src] || 0;
+      if (at) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = at; } catch (e) {} }, { once: true });
+      if (playing || (wantPlay && ctx)) { if (fadeGain) fadeGain.gain.value = 0; await play(); fade(1, 700); }
+      else { if (fadeGain) fadeGain.gain.value = 1; paint(); }
+    }
+    window.__pageMusic = switchTo;                 // called by show() when you change pages
+
     const remember = () => { try { localStorage.setItem('musicOff', wantPlay ? '0' : '1'); } catch (e) {} };
     btn.addEventListener('click', () => {
-      if (audio.paused) { wantPlay = true; play(); } else { wantPlay = false; audio.pause(); paint(); }
+      if (audio.paused) { wantPlay = true; if (fadeGain) fadeGain.gain.value = 1; play(); }
+      else { wantPlay = false; audio.pause(); paint(); }
       remember();
     });
     vol.addEventListener('input', () => { setVol(); try { localStorage.setItem('musicVol', vol.value); } catch (e) {} });
     // Sound can only start after a tap, so begin on the first touch anywhere on the page
     function firstTouch(e) {
-      if (btn.contains(e.target)) return;          // the button handles its own tap
+      if (btn.contains(e.target)) return;
       document.removeEventListener('pointerdown', firstTouch, true);
-      if (wantPlay && audio.paused) play();
+      if (wantPlay && audio.paused) { if (fadeGain) fadeGain.gain.value = 1; play(); }
     }
     document.addEventListener('pointerdown', firstTouch, true);
     audio.addEventListener('play', paint);
     audio.addEventListener('pause', paint);
-    const missing = () => { $('music').classList.add('missing'); btn.disabled = true; };
-    audio.addEventListener('error', missing);
-    audio.querySelector('source:last-of-type').addEventListener('error', missing);   // neither song file found
-    if (audio.error || audio.networkState === 3) missing();   // the file may have failed before this ran
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) audio.pause(); else if (wantPlay && ctx) play();
+      if (document.hidden) audio.pause(); else if (wantPlay && ctx && curSrc) play();
     });
     setVol(); paint();
-    if (wantPlay) audio.play().then(paint).catch(() => {});   // works on computers; iPhone waits for a tap
+    switchTo(current).then(() => { if (wantPlay && audio.src) audio.play().then(paint).catch(() => {}); });
   }
 
   $('refresh').addEventListener('click', update);
