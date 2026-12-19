@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-19-1249">
+<meta name="app-version" content="2026-12-19-1253">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -72,7 +72,24 @@
     display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
   #refresh{background:#34a853;color:#fff}
   #refresh:disabled{opacity:.7}
-  .row a#apple{background:#007aff;color:#fff}
+  .row #sendLoc{background:#007aff;color:#fff;font-size:14px;line-height:1.15;padding:0 6px}
+  /* "Send JazEllis location" sheet */
+  .share{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4);
+    padding:12px 12px calc(env(safe-area-inset-bottom) + 12px)}
+  .share.open{display:flex}
+  .share .box{width:100%;max-width:420px;background:var(--card);color:var(--ink);border-radius:20px;padding:18px 16px 14px;
+    box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  .share h3{margin:0 0 4px;font-size:19px;font-weight:800}
+  .share p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+  .share label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+  .share input{width:100%;min-height:46px;border-radius:12px;border:1.5px solid rgba(128,100,80,.4);padding:0 12px;
+    font:16px "Inter Tight",system-ui,sans-serif;background:rgba(255,255,255,.85);color:#241612}
+  .share input:focus{outline:2px solid #007aff;outline-offset:1px;border-color:transparent}
+  .share .preview{font-size:14px;background:rgba(128,100,80,.1);border-radius:12px;padding:10px 12px;margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .share .btns{display:flex;gap:8px;margin-top:14px}
+  .share .btns button{flex:1;min-height:46px;border:0;border-radius:12px;font:600 15px "Inter Tight",system-ui,sans-serif;cursor:pointer}
+  .share .go{background:#007aff;color:#fff}.share .alt{background:rgba(128,100,80,.16);color:var(--ink)}
+  .share .err{color:#b3261e;font-size:13px;min-height:1.2em;margin-top:6px}
   .row a#google{background:#fbbc05;color:#202124}
   .row a{background:rgba(128,100,80,.14);color:var(--ink)}
   .err{color:#b3261e}
@@ -255,13 +272,34 @@
 </div>
 <audio id="song" loop preload="auto" playsinline></audio>
 
+<div class="share" id="share" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="box">
+    <div id="shareSetup">
+      <h3 id="shareTitle">Who gets your location?</h3>
+      <p>Enter two phone numbers. They're saved only on this phone, never on the website.</p>
+      <label for="c1">First contact's number</label>
+      <input id="c1" type="tel" inputmode="tel" autocomplete="off" placeholder="(504) 555-0123">
+      <label for="c2">Second contact's number</label>
+      <input id="c2" type="tel" inputmode="tel" autocomplete="off" placeholder="(575) 555-0188">
+      <div class="err" id="shareErr"></div>
+      <div class="btns"><button type="button" class="alt" id="shareCancel1">Cancel</button><button type="button" class="go" id="shareSave">Save</button></div>
+    </div>
+    <div id="shareSend" hidden>
+      <h3>Send JazEllis location</h3>
+      <p id="shareTo"></p>
+      <div class="preview" id="sharePreview"></div>
+      <div class="btns"><button type="button" class="alt" id="shareEdit">Change numbers</button><button type="button" class="go" id="shareGo">Open Messages</button></div>
+      <div class="btns" style="margin-top:8px"><button type="button" class="alt" id="shareCancel2">Cancel</button></div>
+    </div>
+  </div>
+</div>
 <section class="sheet">
   <div class="pager" id="pager" aria-label="Destinations, swipe to change"></div>
   <div class="dots" id="dots"></div>
   <div class="status" id="status"></div>
   <div class="row">
     <button id="refresh" type="button">Yat now?</button>
-    <a id="apple" href="https://maps.apple.com/?daddr=Taos,NM&dirflg=d">Apple Maps</a>
+    <button id="sendLoc" type="button">Send JazEllis location</button>
     <a id="google" href="https://www.google.com/maps/dir/?api=1&destination=Taos,NM&travelmode=driving">Google Maps</a>
   </div>
 </section>
@@ -449,9 +487,8 @@
     // Custom places go by exact coordinates; the listed towns by name
     const dest = p.custom ? `${p.lat},${p.lon}` : encodeURIComponent(label(p));
     const noDest = p.lat == null;
-    ['apple', 'google'].forEach(id => $(id).setAttribute('aria-disabled', noDest));
+    $('google').setAttribute('aria-disabled', noDest);
     const from = me ? `${me.lat},${me.lon}` : '';
-    $('apple').href = `https://maps.apple.com/?${from ? 'saddr=' + from + '&' : ''}daddr=${dest}&dirflg=d`;
     $('google').href = `https://www.google.com/maps/dir/?api=1${from ? '&origin=' + from : ''}&destination=${dest}&travelmode=driving`;
 
     drawRoute();
@@ -830,6 +867,59 @@
     checkForUpdate();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
     window.addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); });
+  }
+
+  // ---- "Send JazEllis location": opens Messages to two saved contacts with your location ----
+  // A web page can't send a text by itself, so this fills in Messages and you tap Send.
+  // The numbers are kept in this phone's storage only, never in the page's code.
+  {
+    const sheet = $('share'), setup = $('shareSetup'), send = $('shareSend');
+    const KEY = 'jazContacts';
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+    const clean = v => v.replace(/[^\d+]/g, '');
+    const pretty = n => { const d = n.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : n; };
+    function message() {
+      const p = PLACES[current], r = routes[current];
+      const when = fmtTime(new Date());
+      let msg = `JazEllis's location (${when}):\nhttps://maps.apple.com/?ll=${me.lat.toFixed(5)},${me.lon.toFixed(5)}&q=JazEllis`;
+      if (p.lat != null && r && !r.error) {
+        const arrive = new Date(Date.now() + r.seconds * 1000);
+        msg += `\n${fmtMiles(r.meters)} from ${label(p)}, about ${fmtDur(r.seconds)} away (arriving around ${fmtTime(arrive)}).`;
+      }
+      return msg;
+    }
+    function showSetup() {
+      const c = load(); $('c1').value = c[0] || ''; $('c2').value = c[1] || ''; $('shareErr').textContent = '';
+      setup.hidden = false; send.hidden = true; sheet.classList.add('open'); $('c1').focus();
+    }
+    function showSend() {
+      const c = load();
+      $('shareTo').textContent = 'To ' + c.map(pretty).join(' and ');
+      $('sharePreview').textContent = me ? message() : 'Still finding your location… try again in a moment.';
+      $('shareGo').disabled = !me;
+      setup.hidden = true; send.hidden = false; sheet.classList.add('open');
+    }
+    const close = () => sheet.classList.remove('open');
+    $('sendLoc').addEventListener('click', () => (load().length === 2 ? showSend() : showSetup()));
+    $('shareSave').addEventListener('click', () => {
+      const a = clean($('c1').value), b = clean($('c2').value);
+      if (a.replace(/\D/g, '').length < 10 || b.replace(/\D/g, '').length < 10) {
+        $('shareErr').textContent = 'Please enter both numbers, including area code.'; return;
+      }
+      try { localStorage.setItem(KEY, JSON.stringify([a, b])); } catch (e) {}
+      showSend();
+    });
+    $('shareEdit').addEventListener('click', showSetup);
+    $('shareGo').addEventListener('click', () => {
+      if (!me) return;
+      const c = load();
+      // iPhone's format for a group text with a pre-filled message
+      location.href = `sms:/open?addresses=${c.map(encodeURIComponent).join(',')}&body=${encodeURIComponent(message())}`;
+      close();
+    });
+    ['shareCancel1', 'shareCancel2'].forEach(id => $(id).addEventListener('click', close));
+    sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   }
 
   // Update every time the page is opened, or brought back to the front
