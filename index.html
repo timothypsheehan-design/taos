@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-19-1435">
+<meta name="app-version" content="2026-12-19-1439">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -112,13 +112,14 @@
   @keyframes dogRun{to{background-position:-1320px 0}}
   @keyframes tanRun{to{background-position:-1200px 0}}
   @media (prefers-reduced-motion:reduce){.dog .sprite{animation:none}}
-  /* Zoom in / Zoom out toggle */
-  .zoom{position:fixed;z-index:6;left:10px;top:calc(env(safe-area-inset-top) + 134px);min-height:44px;padding:0 16px;
-    border:0;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.22);
-    font:700 15px "Inter Tight",system-ui,sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer}
+  /* Zoom button: full route -> 25 mi -> 3 mi -> full route */
+  .zoom{position:fixed;z-index:6;left:10px;top:calc(env(safe-area-inset-top) + 143px);min-height:26px;padding:0 9px;
+    border:0;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.22);
+    font:700 12px "Inter Tight",system-ui,sans-serif;display:flex;align-items:center;gap:4px;cursor:pointer}
+  .zoom::after{content:"";position:absolute;inset:-9px -6px}   /* bigger invisible tap area */
   .zoom:disabled{opacity:.5}
   .zoom:focus-visible{outline:2px solid #2ecc40;outline-offset:2px}
-  .zoom svg{flex:none}
+  .zoom svg{flex:none;width:12px;height:12px}
   /* Background music control */
   .music{position:fixed;z-index:6;right:10px;top:calc(env(safe-area-inset-top) + 134px);display:flex;align-items:center;gap:6px;
     padding:4px 12px 4px 4px;border-radius:999px;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.22)}
@@ -273,7 +274,7 @@
 </header>
 
 <button class="zoom" id="zoomBtn" type="button" aria-pressed="false" disabled>
-  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.6 11.6L16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path id="zoomPlus" d="M5 7.5h5M7.5 5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.6 11.6L16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path id="zoomPlus" d="M5 7.5h5M7.5 5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
   <span id="zoomLabel">Zoom in</span>
 </button>
 <div class="music" id="music">
@@ -544,13 +545,13 @@
     fit();
   }
 
-  // Zoomed in = a 25-mile radius around you; zoomed out = the whole route
-  let zoomedIn = false;
-  const RADIUS_M = 25 * 1609.344;
+  // Zoom steps: 0 = the whole route, 1 = 25 miles around you, 2 = 3 miles around you
+  let zoomStep = 0;
+  const RADII_MI = [0, 25, 3];
   function fit() {
     const sheetH = document.querySelector('.sheet').offsetHeight;
-    if (zoomedIn && me) {
-      map.fitBounds(L.latLng(me.lat, me.lon).toBounds(RADIUS_M * 2),
+    if (zoomStep && me) {
+      map.fitBounds(L.latLng(me.lat, me.lon).toBounds(RADII_MI[zoomStep] * 1609.344 * 2),
         { paddingTopLeft: [16, 185], paddingBottomRight: [16, sheetH + 20] });
       return;
     }
@@ -618,7 +619,7 @@
       if (meMarker) meMarker.setLatLng([me.lat, me.lon]);
       if (typeof dogMarker !== 'undefined' && dogMarker) dogMarker.setLatLng([me.lat, me.lon]);
       if (typeof updateDog === 'function') updateDog();
-      if (zoomedIn) map.panTo([me.lat, me.lon], { animate: true });
+      if (zoomStep) map.panTo([me.lat, me.lon], { animate: true });
       $('updated').textContent = 'Live · ' + fmtTime(new Date());
       const moved = lastRouted ? haversine(lastRouted, me) : Infinity;
       if (moved > REROUTE_METERS || Date.now() - lastRouteTime > REROUTE_MS) reroute();
@@ -945,12 +946,14 @@
   {
     const btn = $('zoomBtn');
     const paintZoom = () => {
-      $('zoomLabel').textContent = zoomedIn ? 'Zoom out' : 'Zoom in';
-      $('zoomPlus').setAttribute('d', zoomedIn ? 'M5 7.5h5' : 'M5 7.5h5M7.5 5v5');
-      btn.setAttribute('aria-pressed', zoomedIn);
+      const out = zoomStep === 2;                     // at 3 miles, the next tap goes back out
+      $('zoomLabel').textContent = out ? 'Zoom out' : 'Zoom in';
+      $('zoomPlus').setAttribute('d', out ? 'M5 7.5h5' : 'M5 7.5h5M7.5 5v5');
+      btn.setAttribute('aria-pressed', zoomStep > 0);
+      btn.setAttribute('aria-label', ['Zoom in to 25 miles', 'Zoom in to 3 miles', 'Zoom out to the whole route'][zoomStep]);
       btn.disabled = !me;
     };
-    btn.addEventListener('click', () => { if (!me) return; zoomedIn = !zoomedIn; paintZoom(); fit(); });
+    btn.addEventListener('click', () => { if (!me) return; zoomStep = (zoomStep + 1) % 3; paintZoom(); fit(); });
     // enable once your location is known
     const wait = setInterval(() => { if (me) { paintZoom(); clearInterval(wait); } }, 500);
     paintZoom();
