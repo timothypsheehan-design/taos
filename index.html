@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
+<meta name="app-version" content="2026-12-19-1248">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -853,6 +854,33 @@
   }
 
   $('refresh').addEventListener('click', update);
+
+  // ---- Auto-update: when the site has a newer version, reload to it ----
+  // (Home Screen web apps resume from memory and keep cached copies, so they'd otherwise lag behind.)
+  {
+    const mine = document.querySelector('meta[name="app-version"]')?.content;
+    let checking = false;
+    async function checkForUpdate() {
+      if (checking || !mine || location.protocol !== 'https:') return;
+      checking = true;
+      try {
+        const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return;
+        const m = (await r.text()).match(/<meta name="app-version" content="([^"]+)"/);
+        const latest = m && m[1];
+        if (latest && latest !== mine) {
+          let tried = null;
+          try { tried = sessionStorage.getItem('reloadedFor'); } catch (e) {}
+          if (tried === latest) return;              // already tried once; don't loop
+          try { sessionStorage.setItem('reloadedFor', latest); } catch (e) {}
+          location.replace(location.pathname + '?v=' + encodeURIComponent(latest) + location.hash);
+        }
+      } catch (e) {} finally { checking = false; }
+    }
+    checkForUpdate();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+    window.addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); });
+  }
 
   // Update every time the page is opened, or brought back to the front
   show(0);
