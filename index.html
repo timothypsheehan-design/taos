@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-19-1248">
+<meta name="app-version" content="2026-12-19-1249">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -104,13 +104,6 @@
   .music.missing{opacity:.55}
   .music .hint{display:none;font-size:12px;color:var(--muted);max-width:110px;line-height:1.2}
   .music.missing .hint{display:block}.music.missing input{display:none}
-  /* Test: giant gorilla in the middle of the Taos page */
-  .gorilla{position:fixed;z-index:4;left:50%;top:44%;width:min(62vw,290px);transform:translate(-50%,-50%);
-    pointer-events:none;opacity:0;transition:opacity .4s;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
-  body.on-taos .gorilla{opacity:1}
-  .gorilla svg{display:block;width:100%;height:auto;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
-  @keyframes breathe{50%{transform:scale(1.018,1.03)}}
-  @media (prefers-reduced-motion:reduce){.gorilla svg{animation:none}}
 </style>
 </head>
 <body>
@@ -262,48 +255,6 @@
 </div>
 <audio id="song" loop preload="auto" playsinline></audio>
 
-<div class="gorilla" aria-hidden="true">
-<svg viewBox="0 0 200 220">
-  <ellipse cx="100" cy="211" rx="74" ry="7" fill="#000" opacity=".28"/>
-  <!-- legs -->
-  <path d="M72 150 C64 170 60 188 58 204 L84 206 C86 190 90 172 94 160Z" fill="#232226"/>
-  <path d="M128 150 C136 170 140 188 142 204 L116 206 C114 190 110 172 106 160Z" fill="#232226"/>
-  <ellipse cx="70" cy="205" rx="15" ry="5" fill="#3d3739"/><ellipse cx="130" cy="205" rx="15" ry="5" fill="#3d3739"/>
-  <!-- body -->
-  <path d="M100 38 C152 38 172 80 166 128 C161 164 132 176 100 176 C68 176 39 164 34 128 C28 80 48 38 100 38Z" fill="#2b2a2e"/>
-  <!-- silver saddle catching the light on the shoulders -->
-  <path d="M52 66 C70 52 130 52 148 66 C140 60 120 54 100 54 C80 54 60 60 52 66Z" fill="#8e8c92" opacity=".55"/>
-  <!-- long arms down to the knuckles -->
-  <path d="M54 60 C26 72 15 118 13 158 C12 184 15 199 22 205 L46 205 C47 190 45 166 49 141 C53 116 61 96 68 84Z" fill="#262529"/>
-  <path d="M146 60 C174 72 185 118 187 158 C188 184 185 199 178 205 L154 205 C153 190 155 166 151 141 C147 116 139 96 132 84Z" fill="#262529"/>
-  <g fill="#3f393b">
-    <rect x="17" y="196" width="32" height="12" rx="6"/><rect x="151" y="196" width="32" height="12" rx="6"/>
-  </g>
-  <g stroke="#2a2527" stroke-width="1.2"><path d="M25 198v9M33 198v9M41 198v9M159 198v9M167 198v9M175 198v9"/></g>
-  <!-- fur strokes -->
-  <g stroke="#3b3a40" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8">
-    <path d="M30 120 q4 10 2 20M24 150 q3 9 2 18M170 120 q-4 10 -2 20M176 150 q-3 9 -2 18"/>
-    <path d="M60 140 q6 8 4 16M140 140 q-6 8 -4 16M72 166 q4 4 10 5M128 166 q-4 4 -10 5"/>
-  </g>
-  <!-- bare chest -->
-  <ellipse cx="82" cy="106" rx="19" ry="15" fill="#4a4245"/>
-  <ellipse cx="118" cy="106" rx="19" ry="15" fill="#4a4245"/>
-  <path d="M100 96 v28" stroke="#3a3336" stroke-width="2"/>
-  <ellipse cx="100" cy="140" rx="24" ry="16" fill="#302e33"/>
-  <!-- head with crest -->
-  <path d="M70 58 C68 34 84 18 100 14 C116 18 132 34 130 58 C130 78 116 88 100 88 C84 88 70 78 70 58Z" fill="#2b2a2e"/>
-  <path d="M90 20 C95 12 105 12 110 20 C105 17 95 17 90 20Z" fill="#3a393e"/>
-  <!-- face -->
-  <path d="M82 54 C82 44 118 44 118 54 C122 66 118 82 100 84 C82 82 78 66 82 54Z" fill="#4f4649"/>
-  <path d="M79 50 C88 42 112 42 121 50 C114 47 86 47 79 50Z" fill="#1c1b1e"/>
-  <path d="M80 51 Q90 46 100 50 Q110 46 120 51 L118 54 Q110 50 100 53 Q90 50 82 54Z" fill="#1f1d20"/>
-  <circle cx="91" cy="57" r="3.2" fill="#2a1a10"/><circle cx="109" cy="57" r="3.2" fill="#2a1a10"/>
-  <circle cx="92" cy="56" r=".9" fill="#fff" opacity=".8"/><circle cx="110" cy="56" r=".9" fill="#fff" opacity=".8"/>
-  <path d="M92 70 C92 63 108 63 108 70 C108 73 92 73 92 70Z" fill="#3a3235"/>
-  <ellipse cx="96" cy="69.5" rx="2.4" ry="1.6" fill="#141214"/><ellipse cx="104" cy="69.5" rx="2.4" ry="1.6" fill="#141214"/>
-  <path d="M90 78 Q100 81 110 78" stroke="#1f1b1d" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-</svg>
-</div>
 <section class="sheet">
   <div class="pager" id="pager" aria-label="Destinations, swipe to change"></div>
   <div class="dots" id="dots"></div>
@@ -482,7 +433,6 @@
   function show(i) {
     current = i;
     if (window.__pageMusic) window.__pageMusic(i);
-    document.body.classList.toggle('on-taos', i === 0);   // test gorilla
     const p = PLACES[i];
     $('title').textContent = p.name ? 'Drive to ' + label(p) : 'Where do you want to go?';
     document.querySelectorAll('#dots button').forEach((d, k) => d.setAttribute('aria-current', k === i));
