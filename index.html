@@ -94,6 +94,15 @@
   @keyframes dogRun{to{background-position:-1320px 0}}
   @keyframes tanRun{to{background-position:-1200px 0}}
   @media (prefers-reduced-motion:reduce){.dog .sprite{animation:none}}
+  /* Background music control */
+  .music{position:fixed;z-index:6;right:10px;top:calc(env(safe-area-inset-top) + 134px);display:flex;align-items:center;gap:6px;
+    padding:4px 12px 4px 4px;border-radius:999px;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.22)}
+  .music button{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:#24123f;color:#fff;display:grid;place-items:center;cursor:pointer}
+  .music button:focus-visible,.music input:focus-visible{outline:2px solid #2ecc40;outline-offset:2px}
+  .music input{width:112px;height:32px;accent-color:#c8643b;margin:0}
+  .music.missing{opacity:.55}
+  .music .hint{display:none;font-size:12px;color:var(--muted);max-width:110px;line-height:1.2}
+  .music.missing .hint{display:block}.music.missing input{display:none}
 </style>
 </head>
 <body>
@@ -237,6 +246,13 @@
   <h1 id="title">Drive to Taos, NM</h1>
   <p id="updated">Finding your location…</p>
 </header>
+
+<div class="music" id="music">
+  <button id="musicBtn" type="button" aria-label="Play music"></button>
+  <input id="vol" type="range" min="0" max="100" value="60" aria-label="Music volume">
+  <span class="hint">Add song.mp3 to play music</span>
+</div>
+<audio id="song" src="song.mp3" loop preload="auto" playsinline></audio>
 
 <section class="sheet">
   <div class="pager" id="pager" aria-label="Destinations, swipe to change"></div>
@@ -515,6 +531,8 @@
         }).addTo(map).bindTooltip('You', { permanent: true, direction: 'right', offset: [10, 0] });
       }
 
+      lastRouted = me; lastRouteTime = Date.now();
+      startWatch();
       routes = {};
       const run = ++fetchRun;
       show(current);
@@ -530,6 +548,56 @@
     }
   }
 
+  // ---- Live location: follow the phone's position without tapping refresh ----
+  let watchId = null, lastRouted = null, lastRouteTime = 0, liveBusy = false;
+  const REROUTE_METERS = 800, REROUTE_MS = 120000;   // re-route after ~half a mile or 2 minutes
+
+  function startWatch() {
+    if (watchId !== null || !navigator.geolocation) return;
+    watchId = navigator.geolocation.watchPosition(p => {
+      if (busy) return;                                   // a full refresh is already running
+      me = { lat: p.coords.latitude, lon: p.coords.longitude };
+      if (meMarker) meMarker.setLatLng([me.lat, me.lon]);
+      if (typeof dogMarker !== 'undefined' && dogMarker) dogMarker.setLatLng([me.lat, me.lon]);
+      if (typeof updateDog === 'function') updateDog();
+      $('updated').textContent = 'Live · ' + fmtTime(new Date());
+      const moved = lastRouted ? haversine(lastRouted, me) : Infinity;
+      if (moved > REROUTE_METERS || Date.now() - lastRouteTime > REROUTE_MS) reroute();
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  }
+
+  // Recalculate the route for the page you're looking at; the other towns are marked
+  // out of date and refresh when you swipe to them. Old numbers stay on screen meanwhile.
+  async function routeOne(i, run) {
+    if (PLACES[i].lat == null || !me) return;
+    const from = me;
+    let r;
+    try { r = await getRoute(from, PLACES[i]); } catch (e) { r = { error: e.message }; }
+    if (run !== fetchRun) return;
+    r.from = from;
+    routes[i] = r;
+    paintCard(i);
+    if (i === current) drawRoute();
+  }
+
+  async function reroute() {
+    if (liveBusy || busy || !me) return;
+    liveBusy = true;
+    lastRouted = me; lastRouteTime = Date.now();
+    const run = ++fetchRun;
+    PLACES.forEach((_, i) => { if (routes[i]) routes[i].stale = true; });
+    try { await routeOne(current, run); } finally { liveBusy = false; }
+  }
+
+  // When you swipe to a town whose route is out of date, refresh just that one
+  function refreshIfStale(i) {
+    const r = routes[i];
+    if (r && r.stale && !liveBusy && !busy) { liveBusy = true; routeOne(i, fetchRun).finally(() => { liveBusy = false; }); }
+  }
+
+  // Keep "arrive around" times current even while parked
+  setInterval(() => PLACES.forEach((_, i) => paintCard(i)), 60000);
+
   // Swiping between pages
   const pager = $('pager');
   let scrollT;
@@ -537,12 +605,12 @@
     clearTimeout(scrollT);
     scrollT = setTimeout(() => {
       const i = Math.round(pager.scrollLeft / pager.clientWidth);
-      if (i !== current && PLACES[i]) show(i);
+      if (i !== current && PLACES[i]) { show(i); refreshIfStale(i); }
     }, 80);
   }, { passive: true });
   pager.addEventListener('scrollend', () => {
     const i = Math.round(pager.scrollLeft / pager.clientWidth);
-    if (i !== current && PLACES[i]) show(i);
+    if (i !== current && PLACES[i]) { show(i); refreshIfStale(i); }
   });
   const goTo = i => {
     i = Math.max(0, Math.min(PLACES.length - 1, i));
@@ -626,6 +694,63 @@
   });
 
   showCustomView(false);
+
+  // ---- Background music with a volume slider ----
+  {
+    const audio = $('song'), btn = $('musicBtn'), vol = $('vol');
+    const PLAY  = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3.2v11.6L14.5 9z" fill="currentColor"/></svg>';
+    const PAUSE = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="4" y="3" width="3.6" height="12" rx="1" fill="currentColor"/><rect x="10.4" y="3" width="3.6" height="12" rx="1" fill="currentColor"/></svg>';
+    let ctx = null, gain = null, wantPlay = true;
+    try {
+      const v = localStorage.getItem('musicVol'); if (v !== null) vol.value = v;
+      if (localStorage.getItem('musicOff') === '1') wantPlay = false;
+    } catch (e) {}
+    // iPhones ignore audio.volume, so volume goes through a Web Audio gain control
+    const setVol = () => { const v = (vol.value / 100) ** 2; if (gain) gain.gain.value = v; else audio.volume = v; };
+    function ensureGraph() {
+      if (ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        ctx = new AC(); gain = ctx.createGain();
+        ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
+        audio.volume = 1; setVol();
+      } catch (e) { ctx = null; gain = null; }
+    }
+    const paint = () => {
+      const on = !audio.paused;
+      btn.innerHTML = on ? PAUSE : PLAY;
+      btn.setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+    };
+    async function play() {
+      ensureGraph();
+      try { if (ctx && ctx.state === 'suspended') await ctx.resume(); await audio.play(); } catch (e) {}
+      paint();
+    }
+    const remember = () => { try { localStorage.setItem('musicOff', wantPlay ? '0' : '1'); } catch (e) {} };
+    btn.addEventListener('click', () => {
+      if (audio.paused) { wantPlay = true; play(); } else { wantPlay = false; audio.pause(); paint(); }
+      remember();
+    });
+    vol.addEventListener('input', () => { setVol(); try { localStorage.setItem('musicVol', vol.value); } catch (e) {} });
+    // Sound can only start after a tap, so begin on the first touch anywhere on the page
+    function firstTouch(e) {
+      if (btn.contains(e.target)) return;          // the button handles its own tap
+      document.removeEventListener('pointerdown', firstTouch, true);
+      if (wantPlay && audio.paused) play();
+    }
+    document.addEventListener('pointerdown', firstTouch, true);
+    audio.addEventListener('play', paint);
+    audio.addEventListener('pause', paint);
+    const missing = () => { $('music').classList.add('missing'); btn.disabled = true; };
+    audio.addEventListener('error', missing);
+    if (audio.error || audio.networkState === 3) missing();   // the file may have failed before this ran
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) audio.pause(); else if (wantPlay && ctx) play();
+    });
+    setVol(); paint();
+    if (wantPlay) audio.play().then(paint).catch(() => {});   // works on computers; iPhone waits for a tap
+  }
 
   $('refresh').addEventListener('click', update);
 
