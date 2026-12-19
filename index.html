@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-19-1253">
+<meta name="app-version" content="2026-12-19-1257">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -285,7 +285,7 @@
       <div class="btns"><button type="button" class="alt" id="shareCancel1">Cancel</button><button type="button" class="go" id="shareSave">Save</button></div>
     </div>
     <div id="shareSend" hidden>
-      <h3>Send JazEllis location</h3>
+      <h3>Send JazEllis my location</h3>
       <p id="shareTo"></p>
       <div class="preview" id="sharePreview"></div>
       <div class="btns"><button type="button" class="alt" id="shareEdit">Change numbers</button><button type="button" class="go" id="shareGo">Open Messages</button></div>
@@ -299,7 +299,7 @@
   <div class="status" id="status"></div>
   <div class="row">
     <button id="refresh" type="button">Yat now?</button>
-    <button id="sendLoc" type="button">Send JazEllis location</button>
+    <button id="sendLoc" type="button">Send JazEllis my location</button>
     <a id="google" href="https://www.google.com/maps/dir/?api=1&destination=Taos,NM&travelmode=driving">Google Maps</a>
   </div>
 </section>
@@ -880,8 +880,7 @@
     const pretty = n => { const d = n.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : n; };
     function message() {
       const p = PLACES[current], r = routes[current];
-      const when = fmtTime(new Date());
-      let msg = `JazEllis's location (${when}):\nhttps://maps.apple.com/?ll=${me.lat.toFixed(5)},${me.lon.toFixed(5)}&q=JazEllis`;
+      let msg = `Fran and Rod incoming\nhttps://maps.apple.com/?ll=${me.lat.toFixed(5)},${me.lon.toFixed(5)}&q=Fran%20and%20Rod`;
       if (p.lat != null && r && !r.error) {
         const arrive = new Date(Date.now() + r.seconds * 1000);
         msg += `\n${fmtMiles(r.meters)} from ${label(p)}, about ${fmtDur(r.seconds)} away (arriving around ${fmtTime(arrive)}).`;
