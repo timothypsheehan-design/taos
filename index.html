@@ -250,9 +250,12 @@
 <div class="music" id="music">
   <button id="musicBtn" type="button" aria-label="Play music"></button>
   <input id="vol" type="range" min="0" max="100" value="60" aria-label="Music volume">
-  <span class="hint">Add song.mp3 to play music</span>
+  <span class="hint">Add song.mp3 or song.m4a to play music</span>
 </div>
-<audio id="song" src="song.mp3" loop preload="auto" playsinline></audio>
+<audio id="song" loop preload="auto" playsinline>
+  <source src="song.mp3" type="audio/mpeg">
+  <source src="song.m4a" type="audio/mp4">
+</audio>
 
 <section class="sheet">
   <div class="pager" id="pager" aria-label="Destinations, swipe to change"></div>
@@ -744,6 +747,7 @@
     audio.addEventListener('pause', paint);
     const missing = () => { $('music').classList.add('missing'); btn.disabled = true; };
     audio.addEventListener('error', missing);
+    audio.querySelector('source:last-of-type').addEventListener('error', missing);   // neither song file found
     if (audio.error || audio.networkState === 3) missing();   // the file may have failed before this ran
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) audio.pause(); else if (wantPlay && ctx) play();
