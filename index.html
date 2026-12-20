@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-20-1045">
+<meta name="app-version" content="2026-12-20-1133">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -113,7 +113,8 @@
   @keyframes tanRun{to{background-position:-1200px 0}}
   @media (prefers-reduced-motion:reduce){.dog .sprite{animation:none}}
   /* Your animated face, in the middle of the Taos page. --joy goes 0 (far) to 1 (in Taos) */
-  .me{position:fixed;z-index:4;left:50%;top:45%;width:min(44vw,170px);transform:translate(-50%,-50%) scale(calc(1 + var(--joy,0) * .35));
+  .me{position:fixed;z-index:4;left:14px;bottom:calc(var(--sheetH,270px) + env(safe-area-inset-bottom) + 26px);width:min(18vw,68px);
+    transform:scale(calc(1 + var(--joy,0) * .35));transform-origin:0 100%;
     pointer-events:none;opacity:0;transition:opacity .4s,transform .8s;--joy:0}
   body.on-taos .me{opacity:1}
   .me .hop{animation:meHop calc(1.6s - var(--joy) * .9s) ease-in-out infinite}
@@ -125,11 +126,11 @@
   @keyframes meHop{0%,100%{transform:translateY(0) rotate(0)}
     30%{transform:translateY(calc(var(--joy) * -22px - 2px)) rotate(calc(var(--joy) * -6deg))}
     60%{transform:translateY(0) rotate(calc(var(--joy) * 5deg))}}
-  .me .spark{position:absolute;width:18px;height:18px;opacity:calc(var(--joy) * 1.4 - .2);animation:twinkle 1.1s ease-in-out infinite}
+  .me .spark{position:absolute;width:10px;height:10px;opacity:calc(var(--joy) * 1.4 - .2);animation:twinkle 1.1s ease-in-out infinite}
   .me .spark:nth-child(2){animation-delay:-.4s}.me .spark:nth-child(3){animation-delay:-.75s}.me .spark:nth-child(4){animation-delay:-.2s}
   @keyframes twinkle{50%{transform:scale(.45) rotate(45deg)}}
-  .me .say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:4px;white-space:nowrap;
-    background:#fff;color:#241612;font:800 13px "Inter Tight",system-ui,sans-serif;padding:5px 10px;border-radius:999px;
+  .me .say{position:absolute;z-index:2;left:0;bottom:100%;margin-bottom:4px;white-space:nowrap;
+    background:#fff;color:#241612;font:800 11px "Inter Tight",system-ui,sans-serif;padding:5px 10px;border-radius:999px;
     box-shadow:0 3px 10px rgba(0,0,0,.2)}
   .me .say:empty{display:none}
   @media (prefers-reduced-motion:reduce){.me .face,.me .hop,.me .spark{animation:none}}
@@ -982,6 +983,14 @@
     // enable once your location is known
     const wait = setInterval(() => { if (me) { paintZoom(); clearInterval(wait); } }, 500);
     paintZoom();
+  }
+
+  // ---- Keep things that sit above the bottom panel in the right place ----
+  {
+    const sheet = document.querySelector('.sheet');
+    const setH = () => document.documentElement.style.setProperty('--sheetH', sheet.offsetHeight + 'px');
+    setH();
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(sheet); else addEventListener('resize', setH);
   }
 
   // ---- Tim gets happier the closer he gets to Taos ----
