@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-20-1031">
+<meta name="app-version" content="2026-12-20-1040">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -112,6 +112,13 @@
   @keyframes dogRun{to{background-position:-1320px 0}}
   @keyframes tanRun{to{background-position:-1200px 0}}
   @media (prefers-reduced-motion:reduce){.dog .sprite{animation:none}}
+  /* Your animated face, in the middle of the Taos page */
+  .me{position:fixed;z-index:4;left:50%;top:45%;width:min(44vw,170px);aspect-ratio:1;transform:translate(-50%,-50%);
+    pointer-events:none;opacity:0;transition:opacity .4s;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35));
+    background:url(me.webp) 0 0/4000% 100% no-repeat;animation:meLoop 2.6s steps(40,jump-none) infinite alternate}
+  body.on-taos .me{opacity:1}
+  @keyframes meLoop{to{background-position:100% 0}}
+  @media (prefers-reduced-motion:reduce){.me{animation:none}}
   /* Zoom button: full route -> 25 mi -> 3 mi -> full route */
   .zoom{position:fixed;z-index:6;left:10px;top:calc(env(safe-area-inset-top) + 143px);min-height:26px;padding:0 9px;
     border:0;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.22);
@@ -302,6 +309,7 @@
     </div>
   </div>
 </div>
+<div class="me" aria-hidden="true"></div>
 <section class="sheet">
   <div class="music" id="music">
     <button id="musicBtn" type="button" aria-label="Play music"></button>
@@ -485,6 +493,7 @@
   function show(i) {
     current = i;
     if (window.__pageMusic) window.__pageMusic(i);
+    document.body.classList.toggle('on-taos', i === 0);   // your face shows on the Taos page
     const p = PLACES[i];
     $('title').textContent = p.name ? 'Drive to ' + label(p) : 'Where do you want to go?';
     document.querySelectorAll('#dots button').forEach((d, k) => d.setAttribute('aria-current', k === i));
