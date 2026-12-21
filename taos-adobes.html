@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#24123f">
+<title>Taos Adobes</title>
+<meta name="claude:search" content="A reader page for the Taos Adobes PDF by Bainbridge Bunting, part of the 108 Dimas pages of the To Taos trip app. A sticky bar at the top has a back button to the 108 Dimas menu; the PDF's pages are drawn one under another to scroll through on a phone.">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#efe6d8,#17100c);--ink:light-dark(#241612,#f6ece0);--muted:light-dark(#7b6457,#c3a998)}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",-apple-system,system-ui,sans-serif}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
+    padding:calc(env(safe-area-inset-top) + 6px) 12px 8px;color:#fff;
+    background:linear-gradient(100deg,#24123f 0%,#4f2a6b 45%,#b85a78 80%,#ee9a5c 100%);box-shadow:0 3px 12px rgba(0,0,0,.25)}
+  .bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:#fff;text-decoration:none;
+    font-weight:700;background:rgba(255,255,255,.16)}
+  .bar a:focus-visible{outline:2px solid #2ecc40;outline-offset:2px}
+  .bar .t{line-height:1.15}
+  .bar b{display:block;font-size:17px;font-weight:800}
+  .bar span{font-size:12px;opacity:.9}
+</style>
+<div class="bar">
+  <a href="dimas.html">← 108 Dimas</a>
+  <div class="t"><b>Taos Adobes</b><span>Bainbridge Bunting, 1964</span></div>
+</div>
+
+<style>
+  #pages{max-width:900px;margin:0 auto;padding:12px 10px calc(env(safe-area-inset-bottom) + 24px);display:grid;gap:12px}
+  #pages canvas{display:block;width:100%;height:auto;background:#fff;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+  .msg{text-align:center;color:var(--muted);font-size:15px;padding:30px 10px}
+  .msg a{color:#c8643b;font-weight:700}
+</style>
+<main id="pages"><div class="msg" id="msg">Loading pages…</div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>  <!-- runs in the page: most reliable on iPhone -->
+<script>
+{
+  const FILE = 'bunting-adobe.pdf';
+  const box = document.getElementById('pages'), msg = document.getElementById('msg');
+  const fallback = () => {
+    msg.innerHTML = 'Couldn’t show the pages here. <a href="' + FILE + '">Open the PDF</a> instead.';
+  };
+  if (!window.pdfjsLib) { fallback(); }
+  else {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const task = pdfjsLib.getDocument(FILE);
+    task.onProgress = p => { if (p.total) msg.textContent = `Loading pages… ${Math.round(p.loaded / p.total * 100)}%`; };
+    task.promise.then(async pdf => {
+      msg.remove();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        const cssW = box.clientWidth - 20;
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: cssW / base.width * dpr });
+        const c = document.createElement('canvas');
+        c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+        c.setAttribute('aria-label', `Page ${n} of ${pdf.numPages}`);
+        box.appendChild(c);
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      }
+    }).catch(fallback);
+  }
+}
+</script>
+</body>
+</html>
