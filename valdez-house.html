@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valdez House 3D model</title>
+<meta name="claude:search" content="An interactive 3D reconstruction of a Spanish Colonial adobe courtyard house in Taos, New Mexico, built from a 1964 survey's floor plan and elevations. Orbit the model, jump to preset views, take a horizontal section cut, and toggle roofs, later additions, destroyed walls, room labels and the courtyard tree. Earth-toned adobe massing with vigas, a carved portal lintel and a bell-shaped corner fireplace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--panel:light-dark(rgba(255,251,246,.95),rgba(30,22,16,.94));--ink:light-dark(#2a1d14,#f5ece2);--mute:light-dark(#6f5c4c,#c4b2a0);--acc:light-dark(#17808c,#4cc3cf);--line:light-dark(#e6d7c6,#4b3b2d);--chip:light-dark(#f3e8dc,#3a2c21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;background:linear-gradient(#7fb3dc 0%,#b9d5ea 45%,#efd9bd 100%)}
+h1,h2{font-family:Archivo,Inter,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0}
+#view canvas{display:block}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{font:600 12px/1.2 Inter,sans-serif;color:#2a1d14;background:rgba(255,250,242,.9);border-radius:999px;padding:3px 9px 3px 4px;white-space:nowrap;display:flex;gap:6px;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.lbl b{background:#17808c;color:#fff;border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;font-size:11px}
+.lbl.plain{padding:3px 9px;font-weight:500;font-style:italic}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:500 16px Inter,sans-serif;color:#2a1d14;pointer-events:none}
+</style>
+<div id="view"></div>
+<div id="labels"></div>
+<div id="load">Loading the 3D model…</div>
+
+<style>
+#panel{position:fixed;top:12px;left:12px;width:330px;max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border-radius:14px;padding:18px 18px 14px;box-shadow:0 10px 30px rgba(40,25,10,.25);backdrop-filter:blur(8px)}
+#panel h1{font-size:26px;line-height:1.05;margin:0 0 4px;font-weight:700}
+#panel .sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+#panel h2{font-size:13px;font-weight:600;margin:14px 0 8px;color:var(--mute)}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.views button{font:500 14px Inter,sans-serif;min-height:40px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:9px;cursor:pointer}
+.views button:hover{border-color:var(--acc)}
+.views button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tg{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer;font-size:14px}
+.tg input{width:18px;height:18px;accent-color:var(--acc)}
+.cut{display:flex;gap:10px;align-items:center}
+.cut input{flex:1;accent-color:var(--acc);height:30px}
+.cut output{font:600 14px Inter;width:64px;text-align:end}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:13.5px;color:var(--ink)}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details ul{padding-left:18px;margin:6px 0}
+details li{margin:4px 0}
+.src{font-size:12.5px;color:var(--mute);margin-top:10px}
+#hide{position:absolute;top:10px;right:10px;border:0;background:none;color:var(--mute);font:600 13px Inter;cursor:pointer;min-height:32px;padding:0 6px}
+#show{position:fixed;top:12px;left:12px;display:none;font:600 14px Inter;border:0;border-radius:10px;padding:10px 14px;background:var(--panel);color:var(--ink);box-shadow:0 6px 18px rgba(40,25,10,.25);cursor:pointer}
+.hint{font-size:12.5px;color:var(--mute);margin-top:8px}
+@media(max-width:700px){#panel{top:auto;bottom:0;left:0;width:100%;max-height:46vh;border-radius:14px 14px 0 0}#panel h1{font-size:22px}#show{top:auto;bottom:12px}}
+</style>
+<button id="show">Show controls</button>
+<aside id="panel">
+<button id="hide" aria-label="Hide controls">Hide</button>
+<a href="index.html" style="display:inline-flex;align-items:center;min-height:32px;font:600 13px Inter,sans-serif;color:var(--acc);text-decoration:none;margin-bottom:4px">← Back to To Taos</a>
+<h1>José Gregorio Valdez House</h1>
+<p class="sub">Taos, New Mexico · Spanish Colonial adobe, c. 1834 · 3D model rebuilt from the 1960s survey drawings</p>
+
+<h2>Views</h2>
+<div class="views" id="views"></div>
+
+<h2>Show</h2>
+<label class="tg"><input type="checkbox" id="tRoof" checked> Roofs and parapets</label>
+<label class="tg"><input type="checkbox" id="tLater" checked> Later additions (tin roofs, brick-capped wall, porch)</label>
+<label class="tg"><input type="checkbox" id="tGhost" checked> Destroyed walls (ghosted)</label>
+<label class="tg"><input type="checkbox" id="tLbl" checked> Room labels</label>
+<label class="tg"><input type="checkbox" id="tTree" checked> Plazuela tree</label>
+
+<h2>Section cut height</h2>
+<div class="cut"><input type="range" id="cut" min="1" max="22" step="0.25" value="22" aria-label="Section cut height"><output id="cutv">off</output></div>
+<p class="hint">Drag to slice the building horizontally. Drag in the view to orbit, right-drag or two fingers to pan, and scroll or pinch to zoom.</p>
+
+<details>
+<summary>How it was built and what's assumed</summary>
+<ul>
+<li>I traced the walls from the plan (Fig. 50) and set the scale from its 107′-10″ overall dimension, so wall positions should be within about 6″.</li>
+<li>Parapet heights come from the elevation marks (12′-2″, 12′-10″, 10′-3″, 9′-0″). The drawings disagree in places because the ground slopes, so the heights for rooms 1, 2 and 12 are my best judgment.</li>
+<li>Door heads are about 6′-3″ and window sills about 2′-6″, except where the elevations show something different.</li>
+<li>The portal's lintel is a single beam that's 14″ deep at the four corbels and cut back to 8″ between them, as in Figs. 53–54. The posts are about 8′ and 12′ from the south end.</li>
+<li>The kitchen fogón de campana is modelled as a bell-shaped corner hood with twin openings, after Figs. 51–52. Its proportions are approximate.</li>
+<li>The plan marks the walls north of room 11 and room 12's east wall as destroyed, so they're ghosted. The floors are all set level.</li>
+<li>Plan "up" faces roughly northeast, which matches the elevation names. Rooms 5–10 were abandoned when the survey was made.</li>
+</ul>
+</details>
+<p class="src">Source: Bainbridge Bunting, <i>Taos Adobes</i> (Fort Burgwin Research Center / Museum of New Mexico Press, 1964), Figs. 49–54. Drawings by George Bales, David Bliss and Reginald Richey.</p>
+</aside>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+{
+// ---------- units: plan was traced in pixel coords; 11 px = 1 ft ----------
+const S=11, X=o=>(o-35)/S, Z=o=>(o-25)/S;
+const q=r=>({x1:X(r[0]),z1:Z(r[1]),x2:X(r[2]),z2:Z(r[3])});
+const C=new THREE.Vector3(54,0,31);
+
+// rooms: n, name, rect, parapet height, viga direction, viga ends exposed (w/e)
+const rooms=[
+ {n:'1',name:'Living (sala)',r:[975,25,1225,237],h:13.0,v:'z'},
+ {n:'2',name:'Kitchen · fogón de campana',r:[775,25,998,265],h:10.5,v:'x',e:'w'},
+ {n:'3',name:'Bedroom',r:[775,250,998,432],h:10.25,v:'x',e:'w'},
+ {n:'4',name:'Storage',r:[775,408,998,672],h:10.5,v:'x',e:'w'},
+ {n:'12',name:'Room 12',r:[972,467,1222,672],h:12.0,v:'z'},
+ {n:'5',name:'Abandoned',r:[987,652,1222,860],h:12.17,v:'z'},
+ {n:'6',name:'Abandoned',r:[775,652,1008,860],h:12.17,v:'z'},
+ {n:'7',name:'Abandoned',r:[602,652,797,860],h:11.0,v:'z'},
+ {n:'8',name:'Abandoned',r:[493,652,623,860],h:9.75,v:'z'},
+ {n:'9',name:'Abandoned',r:[255,652,515,860],h:9.75,v:'z'},
+ {n:'10',name:'Abandoned',r:[35,625,270,860],h:9.0,v:'x',e:'w'},
+ {n:'11',name:'Storage',r:[35,400,237,573],h:10.5,v:'x',e:'w'},
+];
+rooms.forEach(R=>R.q=q(R.r));
+
+const walls=[
+ // south range: court wall, street wall, dividers
+ [220,652,548,672],[572,652,1222,672],
+ [35,838,128,860],[237,838,290,860],[320,838,365,860],[415,838,542,860],[570,838,690,860],[737,838,860,860],[893,838,948,860],[978,838,1075,860],[1110,838,1222,860],
+ [35,625,55,752],[35,772,55,860],[255,672,270,838],
+ [493,752,512,838],[495,672,515,720],[602,672,623,715],[603,755,623,838],
+ [775,672,797,762],[775,790,797,838],[987,672,1007,760],[988,790,1008,838],
+ [1203,660,1222,750],[1203,785,1222,860],
+ // room 11 + plazuela west wall
+ [35,400,50,582],[50,427,220,442],[50,558,220,573],[220,400,237,470],[220,498,237,573],[220,608,237,672],
+ // east wing
+ [782,25,850,45],[885,25,975,45],[975,25,1225,45],
+ [782,45,800,175],[775,202,802,335],[775,370,802,492],[778,530,802,555],[778,585,802,652],
+ [975,45,998,105],[975,140,998,335],[972,377,998,432],
+ [1200,45,1225,110],[1203,150,1225,237],
+ [998,215,1030,237],[1068,215,1128,237],[1162,215,1225,237],
+ [800,250,922,265],[948,250,975,265],[800,408,975,432],
+ [972,467,1050,492],[1082,467,1218,492],[972,467,998,585],[972,618,998,652],
+];
+const ops=[
+ {r:[128,838,237,860],t:'double',head:6.0,c:'wood'},
+ {r:[290,838,320,860],t:'door'},{r:[365,838,415,860],t:'win',sill:1.8,head:6.3},
+ {r:[542,838,570,860],t:'door',c:'wood'},{r:[690,838,737,860],t:'win',sill:2,head:6.3},
+ {r:[860,838,893,860],t:'door',c:'wood'},{r:[948,838,978,860],t:'win',sill:2.2,head:6.2},
+ {r:[1075,838,1110,860],t:'door'},
+ {r:[35,752,55,772],t:'win',sill:3.4,head:5.4},
+ {r:[548,652,572,672],t:'door'},{r:[1203,750,1222,785],t:'win',sill:2.6,head:5.8},
+ {r:[220,470,237,498],t:'door',c:'wood'},{r:[220,573,237,608],t:'win',sill:2.6,head:5.6},
+ {r:[850,25,885,45],t:'win',sill:3.4,head:5.6},
+ {r:[778,175,802,202],t:'door'},{r:[775,335,802,370],t:'door'},{r:[775,492,802,530],t:'door',c:'wood'},{r:[778,555,802,585],t:'win',sill:3,head:6.2},
+ {r:[975,105,998,140],t:'open'},{r:[972,335,998,377],t:'door',c:'wood',head:6.4},{r:[972,432,998,467],t:'door',c:'wood',head:6.4},
+ {r:[1200,110,1225,150],t:'win',sill:2.8,head:6},
+ {r:[1030,215,1068,237],t:'door',c:'wood'},{r:[1128,215,1162,237],t:'win',sill:2.8,head:6},
+ {r:[922,250,948,265],t:'open'},{r:[1050,467,1082,492],t:'door'},{r:[972,585,998,618],t:'open'},
+ {r:[775,762,797,790],t:'open'},{r:[987,760,1008,790],t:'open'},{r:[493,720,515,752],t:'open'},{r:[602,715,623,755],t:'open'},
+];
+
+// ---------- renderer / scene ----------
+const host=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.localClippingEnabled=true;
+host.appendChild(renderer.domElement);
+const lr=new CSS2DRenderer({element:document.getElementById('labels')});
+lr.setSize(innerWidth,innerHeight);
+
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.3,2000);
+const ctl=new OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;ctl.minDistance=4;ctl.maxDistance=420;
+
+scene.add(new THREE.HemisphereLight(0xcfe4f7,0x9b7a55,0.95));
+const sun=new THREE.DirectionalLight(0xfff1dc,2.4);
+sun.position.set(C.x-55,95,C.z+75);sun.target.position.copy(C);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:10,far:300});
+sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;
+scene.add(sun,sun.target);
+
+// ---------- materials ----------
+const cut=new THREE.Plane(new THREE.Vector3(0,-1,0),999);
+const mats=[];
+function noiseTex(base,vary,streak){
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+ g.fillStyle=base;g.fillRect(0,0,256,256);
+ const id=g.getImageData(0,0,256,256),d=id.data;
+ for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*vary;d[i]+=n;d[i+1]+=n*.9;d[i+2]+=n*.8}
+ g.putImageData(id,0,0);
+ if(streak){g.globalAlpha=.07;for(let i=0;i<70;i++){g.fillStyle=Math.random()<.5?'#5a3b22':'#fff4e4';g.beginPath();g.ellipse(Math.random()*256,Math.random()*256,4+Math.random()*30,2+Math.random()*10,Math.random()*3,0,7);g.fill()}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+function M(o){const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.92,metalness:0,clippingPlanes:[cut],clipShadows:true},o));mats.push(m);return m}
+const adobeT=noiseTex('#c99f78',26,true);
+const mAdobe=M({map:adobeT,bumpMap:adobeT,bumpScale:.6});
+const mRoof=M({map:noiseTex('#b48d68',30,true)});
+const mFloor=M({map:noiseTex('#a3825f',22,true)});
+const mWood=M({color:0x6e4b2f,roughness:.8});
+const mViga=M({color:0x8c6a4a,roughness:.85});
+const mBlue=M({color:0x3a7f8c,roughness:.6});
+const mGlass=M({color:0x1e2c35,roughness:.15,metalness:.3});
+const mFrame=M({color:0xe9e1d3,roughness:.7});
+const mTin=M({color:0x9aa1a4,roughness:.45,metalness:.55});
+const mBrick=M({color:0x9b5a3d,roughness:.9});
+const mPlaster=M({color:0xeee3d2,roughness:.95});
+const mSoot=M({color:0x2b2420,roughness:1});
+const mFire=new THREE.MeshBasicMaterial({color:0xff8a2a,clippingPlanes:[cut]});
+const mGhost=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.28,depthWrite:false,clippingPlanes:[cut]});
+const mBark=M({color:0x6a5845,roughness:1});
+const mSage=M({color:0x8c9a76,roughness:1,flatShading:true});
+const mStone=M({color:0x8e877d,roughness:1});
+
+// ---------- groups ----------
+const G={};['walls','roofs','later','ghost','tree','env','vigas'].forEach(k=>{G[k]=new THREE.Group();scene.add(G[k])});
+
+function box(w,h,d,mat,x,y,z,grp=G.walls,sh=true){
+ const g=new THREE.BoxGeometry(w,h,d);
+ const uv=g.attributes.uv;const dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+ for(let f=0;f<6;f++)for(let i=0;i<4;i++){const k=f*4+i;uv.setXY(k,uv.getX(k)*dims[f][0]/7,uv.getY(k)*dims[f][1]/7)}
+ const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;grp.add(m);return m;
+}
+const hits=(a)=>rooms.filter(R=>a.x1+.05<R.q.x2&&a.x2-.05>R.q.x1&&a.z1+.05<R.q.z2&&a.z2-.05>R.q.z1);
+const hOf=(a,def=9)=>{const h=hits(a).map(R=>R.h);return h.length?Math.max(...h):def};
+
+// walls, split at room edges so each piece takes the right parapet height
+for(const w of walls){
+ const a=q(w),alongX=(a.x2-a.x1)>=(a.z2-a.z1);
+ const lo=alongX?a.x1:a.z1,hi=alongX?a.x2:a.z2;
+ const bp=new Set([lo,hi]);
+ rooms.forEach(R=>[alongX?R.q.x1:R.q.z1,alongX?R.q.x2:R.q.z2].forEach(v=>{if(v>lo+.05&&v<hi-.05)bp.add(v)}));
+ const pts=[...bp].sort((p,r)=>p-r);
+ for(let i=0;i<pts.length-1;i++){
+  const s=alongX?{x1:pts[i],x2:pts[i+1],z1:a.z1,z2:a.z2}:{x1:a.x1,x2:a.x2,z1:pts[i],z2:pts[i+1]};
+  const h=hOf(s);
+  box(s.x2-s.x1,h,s.z2-s.z1,mAdobe,(s.x1+s.x2)/2,h/2,(s.z1+s.z2)/2);
+ }
+}
+
+// openings
+function boxA(alongX,L,H,T,cx,y,cz,mat,grp){return alongX?box(L,H,T,mat,cx,y,cz,grp):box(T,H,L,mat,cx,y,cz,grp)}
+let doorN=0;
+for(const o of ops){
+ const a=q(o.r),alongX=(a.x2-a.x1)>=(a.z2-a.z1);
+ const L=alongX?a.x2-a.x1:a.z2-a.z1,T=alongX?a.z2-a.z1:a.x2-a.x1;
+ const cx=(a.x1+a.x2)/2,cz=(a.z1+a.z2)/2,H=hOf(a);
+ const head=o.head||(o.t==='win'?5.9:6.3),sill=o.sill??2.6;
+ boxA(alongX,L+1.1,.45,T+.08,cx,head+.225,cz,mWood);
+ if(H>head+.45)boxA(alongX,L,H-head-.45,T,cx,(H+head+.45)/2,cz,mAdobe);
+ if(o.t==='win'){
+  boxA(alongX,L,sill,T,cx,sill/2,cz,mAdobe);
+  const wh=head-sill;
+  boxA(alongX,L,.18,T*.55,cx,sill+.09,cz,mFrame);boxA(alongX,L,.18,T*.55,cx,head-.09,cz,mFrame);
+  boxA(alongX,.18,wh,T*.55,cx+(alongX?-(L/2-.09):0),sill+wh/2,cz+(alongX?0:-(L/2-.09)),mFrame);
+  boxA(alongX,.18,wh,T*.55,cx+(alongX?(L/2-.09):0),sill+wh/2,cz+(alongX?0:(L/2-.09)),mFrame);
+  boxA(alongX,L-.3,wh-.3,.06,cx,sill+wh/2,cz,mGlass);
+  boxA(alongX,.1,wh-.3,T*.3,cx,sill+wh/2,cz,mFrame);boxA(alongX,L-.3,.1,T*.3,cx,sill+wh/2,cz,mFrame);
+ }else if(o.t==='door'){
+  const m=o.c==='wood'?mWood:(doorN++%2?mBlue:mWood);
+  boxA(alongX,L-.08,head-.04,.2,cx,(head-.04)/2,cz,m);
+ }else if(o.t==='double'){
+  const off=L/4;
+  boxA(alongX,L/2-.1,head-.05,.22,cx+(alongX?-off:0),(head-.05)/2,cz+(alongX?0:-off),mWood);
+  boxA(alongX,L/2-.1,head-.05,.22,cx+(alongX?off:0),(head-.05)/2,cz+(alongX?0:off),mWood);
+ }
+}
+
+// floors, roofs, vigas, labels
+const vGeo=new THREE.CylinderGeometry(.32,.34,1,9);
+function viga(x1,z1,x2,z2,y){
+ const L=Math.hypot(x2-x1,z2-z1),m=new THREE.Mesh(vGeo,mViga);
+ m.scale.y=L;m.position.set((x1+x2)/2,y,(z1+z2)/2);
+ if(Math.abs(x2-x1)>Math.abs(z2-z1))m.rotation.z=Math.PI/2;else m.rotation.x=Math.PI/2;
+ m.castShadow=true;G.vigas.add(m);return m;
+}
+const labels=[];
+function label(html,x,z,yHi,yLo,plain){
+ const d=document.createElement('div');d.className='lbl'+(plain?' plain':'');d.innerHTML=html;
+ const o=new CSS2DObject(d);o.position.set(x,yHi,z);scene.add(o);labels.push({o,yHi,yLo});return o;
+}
+for(const R of rooms){
+ const a=R.q,top=R.h-.9;
+ box(a.x2-a.x1,.06,a.z2-a.z1,mFloor,(a.x1+a.x2)/2,.03,(a.z1+a.z2)/2,G.walls,false);
+ box(a.x2-a.x1-.06,.8,a.z2-a.z1-.06,mRoof,(a.x1+a.x2)/2,top-.4,(a.z1+a.z2)/2,G.roofs);
+ const yv=top-.8-.33,ins=.9;
+ if(R.v==='z'){
+  for(let x=a.x1+ins+1.1;x<a.x2-ins-.6;x+=2.3)viga(x,a.z1+.4,x,a.z2-.4,yv);
+ }else{
+  const xs=R.e==='w'?a.x1-1.3:a.x1+.4;
+  for(let z=a.z1+ins+1.1;z<a.z2-ins-.6;z+=2.3)viga(xs,z,a.x2-.4,z,yv);
+ }
+ const dims=`${Math.round(a.x2-a.x1-1.8)}′ × ${Math.round(a.z2-a.z1-1.8)}′`;
+ label(`<b>${R.n}</b>${R.name} · ${dims}`,(a.x1+a.x2)/2,(a.z1+a.z2)/2,R.h+1.6,1.2);
+}
+label('Plazuela',X(500),Z(330),1.2,1.2,true);
+
+// ---------- portal with one-piece carved lintel (Figs. 53–54) ----------
+{
+ const z0=Z(237),z1=Z(468),L=z1-z0,bx=X(1110),yT=9.5,deep=1.17,sh=.67;
+ const p1=L-8.2,p2=L-12.0; // posts measured from the south end
+ const zap=[[0,2.3],[p2-1.3,p2+1.3],[p1-1.3,p1+1.3],[L-2.3,L]].sort((p,r)=>p[0]-r[0]);
+ const s=new THREE.Shape();s.moveTo(0,yT);s.lineTo(L,yT);s.lineTo(L,yT-deep);
+ const B=yT-deep,Sh=yT-sh;
+ // walk zapatas from south(L) to north(0)
+ const zr=[...zap].reverse();
+ s.lineTo(zr[0][0],B);
+ for(let i=1;i<zr.length;i++){
+  const [a0]=zr[i-1],[c0,c1]=zr[i];
+  const t=Math.min(.9,(a0-c1)*.45);s.quadraticCurveTo(a0-t*.3,Sh+.05,a0-t,Sh);s.lineTo(c1+t,Sh);s.quadraticCurveTo(c1+t*.3,Sh+.05,c1,B);s.lineTo(c0,B);
+ }
+ s.lineTo(0,B);s.lineTo(0,yT);
+ const g=new THREE.ExtrudeGeometry(s,{depth:.8,bevelEnabled:false});g.translate(0,0,-.4);
+ const beam=new THREE.Mesh(g,mWood);beam.rotation.y=-Math.PI/2;beam.position.set(bx,0,z0);beam.castShadow=true;G.walls.add(beam);
+ // gouged decoration on zapatas
+ for(const [c0,c1] of zap)for(let k=0;k<4;k++){const zz=z0+c0+(c1-c0)*(k+.5)/4;box(.84,.32,.14,mSoot,bx,B+.35,zz,G.walls,false)}
+ for(const p of [p1,p2]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.4,.44,B,12),mWood);c.position.set(bx,B/2,z0+p);c.castShadow=true;G.walls.add(c)}
+ const xw=X(998);
+ for(let z=z0+.9;z<z1-.5;z+=2.1)viga(xw,z,bx+1.4,z,yT+.33);
+ box(bx+1.2-xw,.12,L,mWood,(xw+bx+1.2)/2,yT+.72,(z0+z1)/2,G.roofs);
+ box(bx+1.2-xw,.7,L,mRoof,(xw+bx+1.2)/2,yT+1.13,(z0+z1)/2,G.roofs);
+ box(.12,.12,L,mWood,bx+1.3,yT+.4,(z0+z1)/2,G.roofs);
+ box(Math.abs(X(1112)-X(998)),.05,L,mFloor,(xw+bx)/2,.03,(z0+z1)/2,G.walls,false);
+ label('Portal · carved one-piece lintel',bx-3,(z0+z1)/2,12,1.2,true);
+}
+
+// ---------- fogón de campana, kitchen NE corner (Figs. 51–52) ----------
+{
+ const cx=X(975),cz=Z(45);
+ const prof=[[4.5,3.2],[4.6,3.55],[4.1,4.5],[3.1,5.5],[1.9,6.6],[1.25,7.5],[1.25,9.6],[.75,9.6],[.75,7.5],[1.35,6.6],[2.6,5.5],[3.6,4.5],[4.1,3.55],[4.05,3.2],[4.5,3.2]].map(p=>new THREE.Vector2(p[0],p[1]));
+ const hood=new THREE.Mesh(new THREE.LatheGeometry(prof,28,Math.PI*1.5,Math.PI/2),mPlaster);
+ hood.material.side=THREE.DoubleSide;hood.position.set(cx,0,cz);hood.castShadow=true;G.walls.add(hood);
+ const hearth=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,.45,28,1,false,Math.PI*1.5,Math.PI/2),mPlaster);
+ hearth.position.set(cx,.225,cz);hearth.receiveShadow=true;G.walls.add(hearth);
+ const back=new THREE.Mesh(new THREE.CylinderGeometry(1.6,2.4,3,20,1,false,Math.PI*1.5,Math.PI/2),mSoot);
+ back.position.set(cx,1.95,cz);G.walls.add(back);
+ // central pier dividing the twin openings
+ const a=Math.PI*1.75,r=4.25;
+ const pier=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,3.2,12),mPlaster);
+ pier.position.set(cx+Math.sin(a)*r,1.6,cz+Math.cos(a)*r);pier.castShadow=true;G.walls.add(pier);
+ const fire=new THREE.Mesh(new THREE.ConeGeometry(.45,.9,7),mFire);fire.position.set(cx-1.3,.9,cz+1.3);G.walls.add(fire);
+ const pl=new THREE.PointLight(0xff8a3a,6,9,1.6);pl.position.set(cx-1.5,1.4,cz+1.5);G.walls.add(pl);
+ box(1.7,4.4,1.7,mAdobe,cx-1,10.5,cz+1);
+ label('Fogón de campana',cx-2.5,cz+2.5,11.6,4.2,true);
+}
+
+// ---------- later additions ----------
+{
+ const lw=q([237,25,782,45]);
+ box(lw.x2-lw.x1,11.6,lw.z2-lw.z1,mAdobe,(lw.x1+lw.x2)/2,5.8,(lw.z1+lw.z2)/2,G.later);
+ box(lw.x2-lw.x1+.1,1.2,lw.z2-lw.z1+.15,mBrick,(lw.x1+lw.x2)/2,12.2,(lw.z1+lw.z2)/2,G.later);
+ const tin=(r,y0,y1,dir)=>{const a=q(r),w=a.x2-a.x1+1.2,d=a.z2-a.z1+1.6,m=box(w,.12,d,mTin,(a.x1+a.x2)/2,(y0+y1)/2,(a.z1+a.z2)/2+.4,G.later);
+  if(dir==='z')m.rotation.x=Math.atan2(y1-y0,d);else m.rotation.z=-Math.atan2(y1-y0,w)};
+ tin([987,652,1222,860],12.9,12.3,'z');
+ tin([35,400,237,573],11.5,10.9,'x');
+ const r9=q([255,652,623,860]);box(r9.x2-r9.x1+1,.18,r9.z2-r9.z1+1.4,mTin,(r9.x1+r9.x2)/2,10.25,(r9.z1+r9.z2)/2+.3,G.later);
+ const pz=Z(860);box(X(629)-X(453),.2,4.2,mWood,(X(453)+X(629))/2,7.1,pz+2.1,G.later);
+ for(const px of [500,593]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,7,8),mWood);c.position.set(X(px),3.5,pz+3.8);c.castShadow=true;G.later.add(c)}
+ for(const [px,py,h] of [[742,760,11.0],[1130,100,13.0],[880,540,10.5]]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,2.4,10),mTin);c.position.set(X(px),h+.3,Z(py));G.later.add(c)}
+ box(4.5,7,4.5,mWood,X(270),3.5,Z(72),G.later);
+ box(4,2.5,4,mStone,X(1110),1.25,Z(-82),G.later);
+}
+
+// ---------- destroyed / conjectural walls ----------
+for(const [r,h] of [[[35,25,50,400],9],[[220,45,237,400],9],[[35,25,237,45],9],[[1198,492,1222,652],11.2],[[50,558,100,573],10]]){
+ const a=q(r);const m=new THREE.Mesh(new THREE.BoxGeometry(a.x2-a.x1,h,a.z2-a.z1),mGhost);m.position.set((a.x1+a.x2)/2,h/2,(a.z1+a.z2)/2);G.ghost.add(m);
+ const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x7a5a3c,transparent:true,opacity:.6,clippingPlanes:[cut]}));e.position.copy(m.position);G.ghost.add(e);
+}
+
+// ---------- plazuela tree (bare, as in the drawings) ----------
+{
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const tx=X(545),tz=Z(420);
+ const up=new THREE.Vector3(0,1,0);
+ function branch(p,dir,len,rad,depth){
+  const end=p.clone().addScaledVector(dir,len);
+  const g=new THREE.CylinderGeometry(rad*.7,rad,len,7);const m=new THREE.Mesh(g,mBark);
+  m.position.copy(p).addScaledVector(dir,len/2);m.quaternion.setFromUnitVectors(up,dir);m.castShadow=true;G.tree.add(m);
+  if(depth===0)return;
+  const n=depth>2?4:3;
+  for(let i=0;i<n;i++){
+   const ang=rnd()*Math.PI*2,tilt=.35+rnd()*.5;
+   const nd=dir.clone().multiplyScalar(1.1).add(new THREE.Vector3(Math.cos(ang)*tilt,0,Math.sin(ang)*tilt)).normalize();
+   nd.y=Math.max(nd.y,.25);nd.normalize();
+   branch(end,nd,len*(.62+rnd()*.15),rad*.62,depth-1);
+  }
+ }
+ branch(new THREE.Vector3(tx,0,tz),up.clone(),8.5,.95,4);
+}
+
+// ---------- ground, terrace, wells, brush ----------
+{
+ const gt=noiseTex('#c7b18c',20,true);gt.repeat.set(60,60);
+ const gm=new THREE.MeshStandardMaterial({map:gt,roughness:1});
+ const g=new THREE.Mesh(new THREE.CircleGeometry(420,64),gm);g.rotation.x=-Math.PI/2;g.position.set(C.x,0,C.z);g.receiveShadow=true;G.env.add(g);
+ box(X(782)-X(35),.5,15,mRoof,(X(35)+X(782))/2,.25,Z(25)-7.5,G.env);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.45,8,20),mStone);ring.rotation.x=Math.PI/2;ring.position.set(X(1092),.4,Z(960));G.env.add(ring);
+ let seed=3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const bg=new THREE.DodecahedronGeometry(1,0);
+ for(let i=0;i<90;i++){
+  const ang=rnd()*Math.PI*2,rad=62+rnd()*90,x=C.x+Math.cos(ang)*rad,z=C.z+Math.sin(ang)*rad*.85,s=.7+rnd()*1.3;
+  const b=new THREE.Mesh(bg,mSage);b.position.set(x,s*.45,z);b.scale.set(s*1.3,s*.75,s*1.2);b.castShadow=true;G.env.add(b);
+ }
+}
+
+// ---------- views ----------
+const views=[
+ {id:'aerial',name:'Aerial',p:[C.x-70,82,C.z+95],t:[C.x,4,C.z]},
+ {id:'street',name:'Southwest front',p:[C.x-15,13,C.z+92],t:[C.x,6,C.z+20]},
+ {id:'north',name:'Northeast side',p:[C.x+38,18,C.z-100],t:[C.x,6,C.z]},
+ {id:'court',name:'In the plazuela',p:[X(330),5.6,Z(610)],t:[X(820),7,Z(250)]},
+ {id:'portal',name:'Portal',p:[X(1222)+24,6,Z(352)+5],t:[X(1050),6.5,Z(352)]},
+ {id:'fogon',name:'Kitchen fogón',p:[X(820),6.2,Z(230)],t:[X(965),3.8,Z(55)],cut:8.6},
+ {id:'plan',name:'Plan cut',p:[C.x,150,C.z+.1],t:[C.x,0,C.z],cut:5},
+ {id:'structure',name:'Vigas, roofs off',p:[C.x-55,60,C.z+75],t:[C.x,4,C.z],roof:false},
+];
+const vb=document.getElementById('views');
+vb.innerHTML=views.map(v=>`<button type="button" data-v="${v.id}">${v.name}</button>`).join('');
+const cutIn=document.getElementById('cut'),cutOut=document.getElementById('cutv'),tRoof=document.getElementById('tRoof');
+let tw=null,needs=true;
+function setCut(v){cutIn.value=v;cut.constant=v>=22?999:v;cutOut.textContent=v>=22?'off':(+v).toFixed(1)+' ft';updLabels();needs=true}
+function updLabels(){const low=cut.constant<14||!tRoof.checked;labels.forEach(l=>l.o.position.y=low?l.yLo:l.yHi)}
+function go(id,instant){
+ const v=views.find(x=>x.id===id)||views[0];
+ [...vb.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v.id));
+ setCut(v.cut??22);
+ tRoof.checked=v.roof!==false;G.roofs.visible=tRoof.checked;updLabels();
+ const to={p:new THREE.Vector3(...v.p),t:new THREE.Vector3(...v.t)};
+ if(instant||matchMedia('(prefers-reduced-motion:reduce)').matches){cam.position.copy(to.p);ctl.target.copy(to.t);needs=true;return}
+ tw={fp:cam.position.clone(),ft:ctl.target.clone(),to,s:performance.now()};
+ if(location.hash.slice(1)!==v.id)history.replaceState(null,'','#'+v.id);
+}
+vb.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+cutIn.addEventListener('input',()=>{setCut(+cutIn.value);[...vb.children].forEach(b=>b.classList.remove('on'))});
+const tog=(id,grp)=>document.getElementById(id).addEventListener('change',e=>{grp.visible=e.target.checked;updLabels();needs=true});
+tog('tRoof',G.roofs);tog('tLater',G.later);tog('tGhost',G.ghost);tog('tTree',G.tree);
+document.getElementById('tLbl').addEventListener('change',e=>{labels.forEach(l=>l.o.visible=e.target.checked);needs=true});
+const panel=document.getElementById('panel'),show=document.getElementById('show');
+document.getElementById('hide').onclick=()=>{panel.style.display='none';show.style.display='block'};
+show.onclick=()=>{panel.style.display='';show.style.display='none'};
+ctl.addEventListener('change',()=>needs=true);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);lr.setSize(innerWidth,innerHeight);needs=true});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+function frame(now){
+ requestAnimationFrame(frame);
+ if(tw){const k=Math.min(1,(now-tw.s)/1200),e=ease(k);cam.position.lerpVectors(tw.fp,tw.to.p,e);ctl.target.lerpVectors(tw.ft,tw.to.t,e);needs=true;if(k>=1)tw=null}
+ const moved=ctl.update();
+ if(moved||needs){renderer.render(scene,cam);lr.render(scene,cam);needs=false}
+}
+go(location.hash.slice(1)||'aerial',true);
+document.getElementById('load').remove();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
