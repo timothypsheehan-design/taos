@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-21-1457">
+<meta name="app-version" content="2026-12-21-1501">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -36,7 +36,7 @@
   .top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 0 rgba(0,0,0,.7),0 -1px 0 rgba(0,0,0,.7),1px 0 0 rgba(0,0,0,.7),-1px 0 0 rgba(0,0,0,.7)}
   .top p{margin:2px 0 0;font-size:13px;font-weight:600;text-shadow:0 1px 0 rgba(0,0,0,.7),0 -1px 0 rgba(0,0,0,.7),1px 0 0 rgba(0,0,0,.7),-1px 0 0 rgba(0,0,0,.7)}
   .sheet{position:fixed;left:10px;right:10px;z-index:5;
-    bottom:calc(env(safe-area-inset-bottom) + 10px);
+    bottom:max(6px, calc(env(safe-area-inset-bottom) - 16px));
     background:var(--card);border-radius:20px;padding:16px 16px 14px;
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
@@ -115,7 +115,7 @@
   @keyframes tanRun{to{background-position:-1200px 0}}
   @media (prefers-reduced-motion:reduce){.dog .sprite{animation:none}}
   /* Your animated face, in the middle of the Taos page. --joy goes 0 (far) to 1 (in Taos) */
-  .me{position:fixed;z-index:4;left:14px;bottom:calc(var(--sheetH,270px) + env(safe-area-inset-bottom) + 26px);width:min(18vw,68px);
+  .me{position:fixed;z-index:4;left:14px;bottom:calc(var(--sheetH,290px) + 14px);width:min(18vw,68px);
     transform:scale(calc(1 + var(--joy,0) * .35));transform-origin:0 100%;
     pointer-events:none;opacity:0;transition:opacity .4s,transform .8s;--joy:0}
   body.on-taos .me{opacity:1}
@@ -579,7 +579,7 @@
   let zoomStep = 0;
   const RADII_MI = [0, 25, 3];
   function fit() {
-    const sheetH = document.querySelector('.sheet').offsetHeight;
+    const sheetH = innerHeight - document.querySelector('.sheet').getBoundingClientRect().top - 18;   // space the panel covers
     if (zoomStep && me) {
       map.fitBounds(L.latLng(me.lat, me.lon).toBounds(RADII_MI[zoomStep] * 1609.344 * 2),
         { paddingTopLeft: [16, 185], paddingBottomRight: [16, sheetH + 20] });
@@ -987,9 +987,10 @@
   // ---- Keep things that sit above the bottom panel in the right place ----
   {
     const sheet = document.querySelector('.sheet');
-    const setH = () => document.documentElement.style.setProperty('--sheetH', sheet.offsetHeight + 'px');
+    const setH = () => document.documentElement.style.setProperty('--sheetH', Math.round(innerHeight - sheet.getBoundingClientRect().top) + 'px');
     setH();
-    if (window.ResizeObserver) new ResizeObserver(setH).observe(sheet); else addEventListener('resize', setH);
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(sheet);
+    addEventListener('resize', setH);
   }
 
   // ---- Tim gets happier the closer he gets to Taos ----
