@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#24123f">
 <title>108 Dimas</title>
-<meta name="claude:search" content="A short links page for 108 Dimas in Taos, New Mexico. It offers two large buttons: one opens an interactive 3D model of the house, the other opens Bainbridge Bunting's study of Taos adobes as a PDF. Styled like the To Taos trip app, under a photo of the adobe house on its dirt road with the mountains behind.">
+<meta name="claude:search" content="A short links page for 108 Dimas in Taos, New Mexico. It offers two large buttons: one opens an interactive 3D model of the house, the other opens Bainbridge Bunting's study of Taos adobes as a PDF. Styled like the To Taos trip app, under a swipeable banner of photos: the adobe house on its dirt road, its rooms, vigas, old stove, yard and dogs.">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -22,17 +22,41 @@
 
 <style>
   header{position:relative;min-height:calc(env(safe-area-inset-top) + 300px);padding:calc(env(safe-area-inset-top) + 14px) 18px 22px;color:#fff;
-    display:flex;flex-direction:column;justify-content:space-between;
-    background:linear-gradient(180deg,rgba(10,14,30,.55) 0%,rgba(10,14,30,0) 32%,rgba(10,14,30,0) 52%,rgba(20,12,6,.72) 100%),
-      url(dimas-banner.jpg) 50% 38%/cover no-repeat #3b4a5a}
-  header a{display:inline-flex;align-items:center;min-height:44px;color:#fff;text-decoration:none;font-weight:600;opacity:.92}
-  header h1{margin:0 0 2px;font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-shadow:0 1px 8px rgba(0,0,0,.35)}
-  header p{margin:0;font-size:15px;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+    display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:#2a2622;pointer-events:none}
+  header > *{position:relative;z-index:2}
+  header a,header button{pointer-events:auto}
+  .slides{position:absolute;inset:0;z-index:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+    overscroll-behavior-x:contain;pointer-events:auto;-webkit-overflow-scrolling:touch}
+  .slides::-webkit-scrollbar{display:none}
+  .slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;position:relative;margin:0;overflow:hidden}
+  .slide .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(18px) brightness(.7)}
+  .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .slide.cover img{object-fit:cover;object-position:50% 38%}
+  .shade{position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(10,14,30,.55) 0%,rgba(10,14,30,0) 30%,rgba(10,14,30,0) 55%,rgba(20,12,6,.72) 100%)}
+  header a.back{display:inline-flex;align-items:center;min-height:44px;color:#fff;text-decoration:none;font-weight:600;opacity:.92;align-self:flex-start}
+  header h1{margin:0 0 2px;font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+  header p{margin:0;font-size:15px;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .title{pointer-events:none}
+  .count{position:absolute;right:14px;bottom:24px;z-index:2;font:600 13px "Inter Tight",system-ui,sans-serif;
+    background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px;pointer-events:none}
+  .nav{position:absolute;top:50%;z-index:2;width:44px;height:44px;margin-top:-22px;border:0;border-radius:50%;
+    background:rgba(0,0,0,.35);color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer}
+  .nav:focus-visible{outline:2px solid #2ecc40;outline-offset:2px}
+  .nav.prev{left:8px}.nav.next{right:8px}
+  .nav[disabled]{opacity:0;pointer-events:none}
+  .hint{position:absolute;left:50%;bottom:28px;z-index:2;transform:translateX(-50%);font-size:12px;opacity:.85;pointer-events:none;
+    transition:opacity .6s}
 </style>
 <header>
-  <a href="index.html">← Back to the map</a>
-  <div><h1>108 Dimas</h1>
+  <div class="slides" id="slides" aria-label="Photos of 108 Dimas, swipe for more"></div>
+  <div class="shade"></div>
+  <a class="back" href="index.html">← Back to the map</a>
+  <div class="title"><h1>108 Dimas</h1>
   <p>Taos, New Mexico</p></div>
+  <button class="nav prev" id="prev" type="button" aria-label="Previous photo" disabled>‹</button>
+  <button class="nav next" id="next" type="button" aria-label="Next photo">›</button>
+  <div class="count" id="count">1 / 14</div>
 </header>
 
 <style>
@@ -66,6 +90,48 @@
 </main>
 
 <script>
+{
+  // Banner gallery: the exterior first, then photos of the rooms and yard. Swipe or use the arrows.
+  const PHOTOS = [
+    ['dimas-banner.jpg', 'The house from the dirt road, mountains behind'],
+    ['photos/dimas-02.jpg', 'Kitchen with the old stove and viga ceiling'],
+    ['photos/dimas-03.jpg', 'Entry with carved doors, corbels and open shutters'],
+    ['photos/dimas-04.jpg', 'Storeroom under round vigas'],
+    ['photos/dimas-05.jpg', 'Long hall with a carved ceiling and brick floor'],
+    ['photos/dimas-06.jpg', 'Long room with vigas and a wood stove'],
+    ['photos/dimas-07.jpg', 'The old Great Majestic range'],
+    ['photos/dimas-08.jpg', 'White room with a lit nicho and a pine cupboard'],
+    ['photos/dimas-09.jpg', 'Bedroom with a dog on the bed'],
+    ['photos/dimas-10.jpg', 'Campfire in the yard, dogs playing'],
+    ['photos/dimas-11.jpg', 'A dog asleep by the heater, candles in the window'],
+    ['photos/dimas-12.jpg', 'Both dogs on the bed by lamplight'],
+    ['photos/dimas-13.jpg', 'The black dog resting under the cottonwood'],
+    ['photos/dimas-14.jpg', 'Pies and candles on the old cupboard']
+  ];
+  const box = document.getElementById('slides'), count = document.getElementById('count');
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  box.innerHTML = PHOTOS.map(([src, alt], i) => `
+    <figure class="slide${i === 0 ? ' cover' : ''}">
+      <div class="bg" style="background-image:url('${src}')"></div>
+      <img src="${src}" alt="${alt}" ${i > 1 ? 'loading="lazy"' : ''} decoding="async">
+    </figure>`).join('');
+  let cur = 0;
+  const paint = () => {
+    count.textContent = `${cur + 1} / ${PHOTOS.length}`;
+    prev.disabled = cur === 0; next.disabled = cur === PHOTOS.length - 1;
+  };
+  let t;
+  box.addEventListener('scroll', () => {
+    clearTimeout(t);
+    t = setTimeout(() => { cur = Math.round(box.scrollLeft / box.clientWidth); paint(); }, 60);
+  }, { passive: true });
+  const go = i => box.scrollTo({ left: Math.max(0, Math.min(PHOTOS.length - 1, i)) * box.clientWidth, behavior: 'smooth' });
+  prev.addEventListener('click', () => go(cur - 1));
+  next.addEventListener('click', () => go(cur + 1));
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
+  addEventListener('resize', () => { box.scrollLeft = cur * box.clientWidth; });
+  paint();
+}
 {
   // Turn the PDF button on once bunting-adobe.pdf is on the site
   const a = document.getElementById('pdf');
