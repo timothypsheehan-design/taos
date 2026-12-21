@@ -32,11 +32,9 @@
   .slide .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(18px) brightness(.7)}
   .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .slide.cover img{object-fit:cover;object-position:50% 38%}
-  .shade{position:absolute;inset:0;z-index:1;pointer-events:none;
-    background:linear-gradient(180deg,rgba(10,14,30,.55) 0%,rgba(10,14,30,0) 30%,rgba(10,14,30,0) 55%,rgba(20,12,6,.72) 100%)}
-  header a.back{display:inline-flex;align-items:center;min-height:44px;color:#fff;text-decoration:none;font-weight:600;opacity:.92;align-self:flex-start}
-  header h1{margin:0 0 2px;font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-shadow:0 1px 8px rgba(0,0,0,.45)}
-  header p{margin:0;font-size:15px;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  header a.back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;text-decoration:none;font-weight:600;align-self:flex-start}
+  header h1{margin:0 0 2px;font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 3px rgba(0,0,0,.75),0 0 14px rgba(0,0,0,.55)}
+  header p{margin:0;font-size:15px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 10px rgba(0,0,0,.6)}
   .title{pointer-events:none}
   .count{position:absolute;right:14px;bottom:24px;z-index:2;font:600 13px "Inter Tight",system-ui,sans-serif;
     background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px;pointer-events:none}
@@ -50,7 +48,6 @@
 </style>
 <header>
   <div class="slides" id="slides" aria-label="Photos of 108 Dimas, swipe for more"></div>
-  <div class="shade"></div>
   <a class="back" href="index.html">← Back to the map</a>
   <div class="title"><h1>108 Dimas</h1>
   <p>Taos, New Mexico</p></div>
