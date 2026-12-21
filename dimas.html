@@ -135,7 +135,7 @@
   fetch('bunting-adobe.pdf', { method: 'HEAD', cache: 'no-store' }).then(r => {
     if (!r.ok) return;
     a.classList.remove('off'); a.removeAttribute('aria-disabled');
-    document.getElementById('pdfNote').textContent = 'Bainbridge Bunting, 1964 (PDF)';
+    document.getElementById('pdfNote').textContent = 'Bainbridge Bunting, 1964';
   }).catch(() => {});
 }
 </script>
