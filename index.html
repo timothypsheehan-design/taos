@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-20-2003">
+<meta name="app-version" content="2026-12-20-2245">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -137,13 +137,6 @@
     box-shadow:0 3px 10px rgba(0,0,0,.2)}
   .me .say:empty{display:none}
   @media (prefers-reduced-motion:reduce){.me .face,.me .hop,.me .spark{animation:none}}
-  /* Your selfie, lower right of the Taos page */
-  .me2{position:fixed;z-index:4;right:14px;bottom:calc(var(--sheetH,270px) + env(safe-area-inset-bottom) + 26px);width:min(18vw,68px);
-    pointer-events:none;opacity:0;transition:opacity .4s;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
-  body.on-taos .me2{opacity:1}
-  .me2 img{display:block;width:100%;height:auto;animation:me2Bob 3s ease-in-out infinite}
-  @keyframes me2Bob{50%{transform:translateY(-4px) rotate(2deg)}}
-  @media (prefers-reduced-motion:reduce){.me2 img{animation:none}}
   /* Zoom button: full route -> 25 mi -> 3 mi -> full route */
   .zoom{position:fixed;z-index:6;left:10px;top:calc(env(safe-area-inset-top) + 143px);min-height:26px;padding:0 9px;
     border:0;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.22);
@@ -335,7 +328,6 @@
   </div>
 </div>
 <div class="me" id="me" aria-hidden="true"><div class="say" id="meSay"></div><div class="hop"><svg class="spark" style="left:-6%;top:18%" viewBox="0 0 20 20"><path d="M10 0 L12.2 7.8 L20 10 L12.2 12.2 L10 20 L7.8 12.2 L0 10 L7.8 7.8Z" fill="#ffd23f" stroke="#c98a00" stroke-width=".6"/></svg><svg class="spark" style="right:-4%;top:6%" viewBox="0 0 20 20"><path d="M10 0 L12.2 7.8 L20 10 L12.2 12.2 L10 20 L7.8 12.2 L0 10 L7.8 7.8Z" fill="#ffd23f" stroke="#c98a00" stroke-width=".6"/></svg><svg class="spark" style="right:-10%;top:52%" viewBox="0 0 20 20"><path d="M10 0 L12.2 7.8 L20 10 L12.2 12.2 L10 20 L7.8 12.2 L0 10 L7.8 7.8Z" fill="#ffd23f" stroke="#c98a00" stroke-width=".6"/></svg><svg class="spark" style="left:-2%;top:62%" viewBox="0 0 20 20"><path d="M10 0 L12.2 7.8 L20 10 L12.2 12.2 L10 20 L7.8 12.2 L0 10 L7.8 7.8Z" fill="#ffd23f" stroke="#c98a00" stroke-width=".6"/></svg><div class="face"></div></div></div>
-<div class="me2" aria-hidden="true"><img alt="" src="me2.webp"></div>
 <section class="sheet">
   <div class="music" id="music">
     <button id="musicBtn" type="button" aria-label="Play music"></button>
