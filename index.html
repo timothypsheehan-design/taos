@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-20-2245">
+<meta name="app-version" content="2026-12-21-1310">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -71,7 +71,6 @@
   .row a,.row button{flex:1;min-height:44px;border:0;border-radius:12px;font:600 15px "Inter Tight",system-ui,sans-serif;
     display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
   #refresh{background:#34a853;color:#fff}
-  #refresh:disabled{opacity:.7}
   .row #sendLoc{background:#007aff;color:#fff;font-size:14px;line-height:1.15;padding:0 6px}
   /* "Send JazEllis location" sheet */
   .share{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4);
@@ -340,7 +339,7 @@
   <div class="dots" id="dots"></div>
   <div class="status" id="status"></div>
   <div class="row">
-    <button id="refresh" type="button">Yat now?</button>
+    <a id="refresh" href="dimas.html">Yat now?</a>
     <button id="sendLoc" type="button">Send JazEllis my location</button>
     <a id="google" href="https://www.google.com/maps/dir/?api=1&destination=Taos,NM&travelmode=driving">Google Maps</a>
   </div>
@@ -398,7 +397,7 @@
         <div class="stat"><b id="dur${i}">—</b><span>est. drive time</span></div>
         <div class="eta" id="eta${i}">Arrive around <strong>—</strong></div>
       </div>${i === 0 ? `
-      <a class="more" href="valdez-house.html">Explore the Valdez House in 3D →</a>` : ''}
+      <a class="more" href="valdez-house.html">Explore 108 Dimas →</a>` : ''}
     </article>`).join('');
   $('dots').innerHTML = PLACES.map((p, i) =>
     `<button type="button" aria-label="${p.custom ? 'Where do you want to go?' : label(p)}" data-i="${i}"></button>`).join('');
@@ -479,7 +478,7 @@
       p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
       e => reject(new Error(
         e.code === 1 ? 'Location permission denied. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using.'
-        : e.code === 3 ? 'Timed out getting your location. Tap “Yat now?” to try again.'
+        : e.code === 3 ? 'Timed out getting your location. It will try again in a moment.'
         : 'Could not get your location.')),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
     );
@@ -609,8 +608,6 @@
   async function update() {
     if (busy) return;
     busy = true;
-    $('refresh').disabled = true;
-    $('refresh').textContent = 'Updating…';
     $('status').className = 'status';
     $('status').textContent = 'Getting your location…';
     try {
@@ -634,8 +631,6 @@
       $('status').textContent = e.message;
     } finally {
       $('updated').textContent = 'Updated ' + fmtTime(new Date());
-      $('refresh').disabled = false;
-      $('refresh').textContent = 'Yat now?';
       busy = false;
     }
   }
@@ -894,7 +889,6 @@
     switchTo(current).then(() => { if (wantPlay && audio.src) audio.play().then(paint).catch(() => {}); });
   }
 
-  $('refresh').addEventListener('click', update);
 
   // ---- Auto-update: when the site has a newer version, reload to it ----
   // (Home Screen web apps resume from memory and keep cached copies, so they'd otherwise lag behind.)

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#24123f">
+<title>108 Dimas</title>
+<meta name="claude:search" content="A short links page for 108 Dimas in Taos, New Mexico. It offers two large buttons: one opens an interactive 3D model of the house, the other opens Bainbridge Bunting's study of Taos adobes as a PDF. Styled like the To Taos trip app, with a dusk-to-adobe color band.">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f4e7d3,#1b110d);--ink:light-dark(#241612,#f6ece0);--muted:light-dark(#7b6457,#c3a998);
+    --card:light-dark(#fffaf3,#2a1b15);--adobe:#c8643b}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",-apple-system,system-ui,sans-serif}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  header{padding:calc(env(safe-area-inset-top) + 18px) 18px 26px;color:#fff;
+    background:linear-gradient(100deg,#24123f 0%,#4f2a6b 35%,#b85a78 58%,#ee9a5c 80%,#f7cf8e 100%)}
+  header a{display:inline-flex;align-items:center;min-height:44px;color:#fff;text-decoration:none;font-weight:600;opacity:.92}
+  header h1{margin:6px 0 2px;font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+  header p{margin:0;font-size:15px;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+</style>
+<header>
+  <a href="index.html">← Back to the map</a>
+  <h1>108 Dimas</h1>
+  <p>Taos, New Mexico</p>
+</header>
+
+<style>
+  main{max-width:620px;margin:0 auto;padding:22px 16px calc(env(safe-area-inset-bottom) + 30px);display:grid;gap:14px}
+  .link{display:flex;align-items:center;gap:16px;padding:18px;border-radius:20px;background:var(--card);color:var(--ink);
+    text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.12);min-height:96px}
+  .link:focus-visible{outline:3px solid #2ecc40;outline-offset:3px}
+  .link .ico{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;color:#fff}
+  .link b{display:block;font-size:19px;font-weight:800;line-height:1.2}
+  .link span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+  .link .go{margin-left:auto;font-size:22px;color:var(--adobe)}
+  .link.off{opacity:.55;pointer-events:none}
+  .note{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+<main>
+  <a class="link" href="valdez-house.html">
+    <div class="ico" style="background:#c8643b">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 26 9v12l-11 6L4 21V9z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 9l11 6 11-6M15 15v12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </div>
+    <div><b>Explore 108 Dimas in 3D</b><span>Spin and zoom around the house</span></div>
+    <div class="go" aria-hidden="true">→</div>
+  </a>
+
+  <a class="link off" id="pdf" href="bunting-adobe.pdf" aria-disabled="true">
+    <div class="ico" style="background:#24123f">
+      <svg width="28" height="30" viewBox="0 0 28 30" aria-hidden="true"><path d="M5 2h12l6 6v20H5z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 2v6h6M9 15h10M9 20h10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </div>
+    <div><b>Bunting Adobe PDF</b><span id="pdfNote">Not uploaded yet</span></div>
+    <div class="go" aria-hidden="true">→</div>
+  </a>
+</main>
+
+<script>
+{
+  // Turn the PDF button on once bunting-adobe.pdf is on the site
+  const a = document.getElementById('pdf');
+  fetch('bunting-adobe.pdf', { method: 'HEAD', cache: 'no-store' }).then(r => {
+    if (!r.ok) return;
+    a.classList.remove('off'); a.removeAttribute('aria-disabled');
+    document.getElementById('pdfNote').textContent = 'Bainbridge Bunting on Taos adobes';
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>
