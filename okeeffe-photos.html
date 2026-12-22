@@ -36,7 +36,7 @@
 <header>
   <a class="back" href="okeeffe-house.html">← Back to the 3D house</a>
   <h1>Inside O'Keeffe's Abiquiú house</h1>
-  <p class="sub">Color photographs, April 1965</p>
+  <p class="sub">Photographs from April 1965</p>
 </header>
 
 <div class="gal">
@@ -48,7 +48,9 @@
 
 <p class="credit">Photos: Balthazar Korab Studios, 1965. Library of Congress, Prints &amp; Photographs Division, Balthazar Korab collection
 (<a href="https://www.loc.gov/item/2024633141/" target="_blank" rel="noopener">LC-DIG-ppmsca-89973</a>,
-<a href="https://www.loc.gov/item/2024633142/" target="_blank" rel="noopener">LC-DIG-ppmsca-89974</a>).
+<a href="https://www.loc.gov/item/2024633142/" target="_blank" rel="noopener">89974</a>,
+<a href="https://hdl.loc.gov/loc.pnp/ppmsca.89972" target="_blank" rel="noopener">89972</a>,
+<a href="https://www.loc.gov/pictures/item/2021643419/" target="_blank" rel="noopener">72243</a>).
 Images load from the Library of Congress.</p>
 
 <script>
@@ -60,6 +62,10 @@ Images load from the Library of Congress.</p>
       title: 'Sitting room', note: 'Viga ceiling, low banco with cushions, a glass table and the picture window onto the garden' },
     { src: BASE + '89974v.jpg', w: 1024, h: 816, crop: [.045, .14, .955, .885],
       title: 'Sitting room, looking the other way', note: 'Red-and-blue rugs, a forsythia bouquet and her cloud painting on the wall' },
+    { src: BASE + '89972v.jpg', w: 1024, h: 971, crop: [.088, .062, .918, .938],
+      title: 'O\'Keeffe in the sitting room', note: 'On the long white banco, the glass table and a twisted root in front' },
+    { src: 'https://tile.loc.gov/storage-services/service/pnp/ppmsca/72200/72243v.jpg', w: 1024, h: 957, crop: [.03, .05, .918, .945],
+      title: 'The studio', note: 'O\'Keeffe seated by her easel, long worktables and the big window over the Chama valley' },
   ];
   const track = document.getElementById('track'), dots = document.getElementById('dots');
   PHOTOS.forEach((p, i) => {
