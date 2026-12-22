@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#24123f">
 <title>Taos Adobes</title>
-<meta name="claude:search" content="A reader page for the Taos Adobes PDF by Bainbridge Bunting, part of the 108 Dimas pages of the To Taos trip app. A sticky bar at the top has a back button to the 108 Dimas menu; the PDF's pages are drawn one under another to scroll through on a phone.">
+<meta name="claude:search" content="A reader page for the Taos Adobes PDF by Bainbridge Bunting, part of the 108 Dimas pages of the To Taos trip app. A paper-colored header carries the carved portal lintel drawing from the book and a back button to the 108 Dimas menu; the PDF's pages are drawn one under another to scroll through on a phone.">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
 <style>
   :root{color-scheme:light dark;--bg:light-dark(#efe6d8,#17100c);--ink:light-dark(#241612,#f6ece0);--muted:light-dark(#7b6457,#c3a998)}
   *{box-sizing:border-box;min-width:0}
@@ -20,20 +20,30 @@
 <body>
 
 <style>
-  .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
-    padding:calc(env(safe-area-inset-top) + 6px) 12px 8px;color:#fff;
-    background:linear-gradient(100deg,#24123f 0%,#4f2a6b 45%,#b85a78 80%,#ee9a5c 100%)}
-  .bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:#fff;text-decoration:none;
-    font-weight:700;background:rgba(255,255,255,.16)}
-  .bar a:focus-visible{outline:2px solid #2ecc40;outline-offset:2px}
-  .bar .t{line-height:1.15}
-  .bar b{display:block;font-size:17px;font-weight:800}
-  .bar span{font-size:12px;opacity:.9}
+  /* Header on paper, with the carved lintel beam from Figure 54 running across it */
+  .hd{background:#f2e8d6;color:#3a2418;padding:calc(env(safe-area-inset-top) + 8px) 0 0;border-bottom:1px solid #d9c9ae}
+  .hd .in{max-width:900px;margin:0 auto;padding:0 14px}
+  .hd a.back{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:#3a2418;color:#f6ecdc;
+    text-decoration:none;font:700 13px "Inter Tight",system-ui,sans-serif}
+  .hd a.back:focus-visible,.float:focus-visible{outline:2px solid #2ecc40;outline-offset:2px}
+  .hd h1{margin:12px 0 0;font:400 36px/1.05 "Cormorant Garamond",Georgia,serif;letter-spacing:.12em;text-transform:uppercase}
+  .hd p{margin:4px 0 10px;font:italic 15px/1.3 "Cormorant Garamond",Georgia,serif;color:#6a4d39}
+  .hd .beam{display:block;width:100%;max-width:900px;height:auto;margin:0 auto}
+  /* small back button that stays at the top once the header scrolls away */
+  .float{position:fixed;z-index:6;left:10px;top:calc(env(safe-area-inset-top) + 8px);display:inline-flex;align-items:center;min-height:36px;
+    padding:0 12px;border-radius:999px;background:#3a2418;color:#f6ecdc;text-decoration:none;font:700 13px "Inter Tight",system-ui,sans-serif;
+    box-shadow:0 2px 8px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s}
+  .float.on{opacity:1;pointer-events:auto}
 </style>
-<div class="bar">
-  <a href="dimas.html">← 108 Dimas</a>
-  <div class="t"><b>Taos Adobes</b><span>Bainbridge Bunting, 1964</span></div>
-</div>
+<header class="hd" id="hd">
+  <div class="in">
+    <a class="back" href="dimas.html">← 108 Dimas</a>
+    <h1>Taos Adobes</h1>
+    <p>Bainbridge Bunting, 1964</p>
+  </div>
+  <img class="beam" src="photos/lintel-beam.png" alt="Drawing of the Valdez House portal lintel: one carved beam with its scalloped corbels" width="1326" height="189">
+</header>
+<a class="float" id="float" href="dimas.html">← 108 Dimas</a>
 
 <style>
   #pages{max-width:900px;margin:0 auto;padding:12px 10px calc(env(safe-area-inset-bottom) + 24px);display:grid;gap:12px}
@@ -45,6 +55,13 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>  <!-- runs in the page: most reliable on iPhone -->
+<script>
+{
+  // show the small back button once the header is out of view
+  const f = document.getElementById('float');
+  if (window.IntersectionObserver) new IntersectionObserver(([e]) => f.classList.toggle('on', !e.isIntersecting)).observe(document.getElementById('hd'));
+}
+</script>
 <script>
 {
   const FILE = 'bunting-adobe.pdf';
