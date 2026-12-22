@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-22-0646">
+<meta name="app-version" content="2026-12-22-0656">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -93,6 +93,11 @@
   .row a{background:rgba(128,100,80,.14);color:var(--ink)}
   .err{color:#b3261e}
   .leaflet-control-attribution{font-size:10px}
+  /* map labels as plain text, no bubble or pointer; a thin white edge keeps them readable */
+  .leaflet-tooltip.lbl{background:none;border:0;box-shadow:none;padding:0;margin:0;color:#241612;
+    font:800 13px "Inter Tight",system-ui,sans-serif;
+    text-shadow:0 1px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff,1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff}
+  .leaflet-tooltip.lbl::before{display:none}
   .leaflet-top{top:calc(env(safe-area-inset-top) + 132px)}
   /* Running dog (cut from your video) behind your location dot */
   .dog{pointer-events:none}
@@ -443,8 +448,8 @@
     if (window.__restCheck) window.__restCheck();   // keep them lying down after turning
     // keep the "You" label on the destination side so it doesn't cover the dog
     meMarker.unbindTooltip().bindTooltip('You', facing === 'west'
-      ? { permanent: true, direction: 'left', offset: [-10, 0] }
-      : { permanent: true, direction: 'right', offset: [10, 0] });
+      ? { permanent: true, direction: 'left', offset: [-10, 0], className: 'lbl' }
+      : { permanent: true, direction: 'right', offset: [10, 0], className: 'lbl' });
   }
 
   let me = null, meMarker = null, routeLine = null, routeBounds = null, busy = false;
@@ -530,7 +535,7 @@
         ? { radius: 6.75, fillColor: '#2ecc40' }
         : { radius: 4.5, fillColor: '#fff' });
     });
-    if (markers[i]) markers[i].bringToFront().bindTooltip(p.name, { permanent: true, direction: 'right', offset: [8, 0] });
+    if (markers[i]) markers[i].bringToFront().bindTooltip(p.name, { permanent: true, direction: 'right', offset: [3, -12], className: 'lbl' });   // up and to the right of the dot
 
     // Custom places go by exact coordinates; the listed towns by name
     const dest = p.custom ? `${p.lat},${p.lon}` : encodeURIComponent(label(p));
@@ -621,7 +626,7 @@
         dogMarker = L.marker([me.lat, me.lon], { icon: dogIcons.east, pane: 'dog', interactive: false, keyboard: false }).addTo(map);
         meMarker = L.circleMarker([me.lat, me.lon], {
           pane: 'me', radius: 9, color: '#fff', weight: 3, fillColor: '#2f6f9f', fillOpacity: 1
-        }).addTo(map).bindTooltip('You', { permanent: true, direction: 'right', offset: [10, 0] });
+        }).addTo(map).bindTooltip('You', { permanent: true, direction: 'right', offset: [10, 0], className: 'lbl' });
       }
 
       lastRouted = me; lastRouteTime = Date.now();
