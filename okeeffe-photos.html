@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c1410">
+<title>Inside O'Keeffe's Abiquiú house</title>
+<style>
+  :root{--ink:#f6ede2;--muted:#c9b8a6;--clay:#d79a5b;--bg:#1c1410}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jost,"Inter Tight",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+  header{padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;max-width:900px;margin:0 auto}
+  .back{display:inline-flex;align-items:center;min-height:36px;color:var(--clay);text-decoration:none;font-weight:500;font-size:15px}
+  h1{margin:2px 0 2px;font-weight:500;font-size:26px;line-height:1.1}
+  .sub{margin:0;color:var(--muted);font-size:14px}
+  .gal{position:relative;max-width:900px;margin:10px auto 0}
+  .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .track::-webkit-scrollbar{display:none}
+  figure{flex:0 0 100%;margin:0;scroll-snap-align:center;padding:0 12px}
+  .crop{position:relative;width:100%;overflow:hidden;border-radius:14px;background:#000}
+  .crop img{position:absolute;display:block;max-width:none}
+  figcaption{padding:10px 4px 0;font-size:15px}
+  figcaption small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .nav{position:absolute;top:calc(50% - 40px);width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:22px;display:grid;place-items:center;cursor:pointer}
+  .nav.prev{left:20px}.nav.next{right:20px}
+  .nav[disabled]{opacity:0;pointer-events:none}
+  .dots{display:flex;justify-content:center;gap:4px;margin:12px 0 0}
+  .dots button{width:22px;height:22px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+  .dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:#6b5a4c}
+  .dots button[aria-current="true"]::before{background:var(--clay);width:18px;border-radius:4px}
+  .credit{max-width:900px;margin:18px auto 0;padding:0 16px calc(env(safe-area-inset-bottom) + 24px);color:var(--muted);font-size:12.5px}
+  .credit a{color:var(--clay)}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="okeeffe-house.html">← Back to the 3D house</a>
+  <h1>Inside O'Keeffe's Abiquiú house</h1>
+  <p class="sub">Color photographs, April 1965</p>
+</header>
+
+<div class="gal">
+  <div class="track" id="track"></div>
+  <button class="nav prev" id="prev" aria-label="Previous photo">‹</button>
+  <button class="nav next" id="next" aria-label="Next photo">›</button>
+</div>
+<div class="dots" id="dots"></div>
+
+<p class="credit">Photos: Balthazar Korab Studios, 1965. Library of Congress, Prints &amp; Photographs Division, Balthazar Korab collection
+(<a href="https://www.loc.gov/item/2024633141/" target="_blank" rel="noopener">LC-DIG-ppmsca-89973</a>,
+<a href="https://www.loc.gov/item/2024633142/" target="_blank" rel="noopener">LC-DIG-ppmsca-89974</a>).
+Images load from the Library of Congress.</p>
+
+<script>
+{
+  const BASE = 'https://tile.loc.gov/storage-services/service/pnp/ppmsca/89900/';
+  // crop: the part of each scanned transparency that is photo, not film edge (fractions of the scan: left, top, right, bottom)
+  const PHOTOS = [
+    { src: BASE + '89973v.jpg', w: 1024, h: 820, crop: [.04, .135, .955, .885],
+      title: 'Sitting room', note: 'Viga ceiling, low banco with cushions, a glass table and the picture window onto the garden' },
+    { src: BASE + '89974v.jpg', w: 1024, h: 816, crop: [.045, .14, .955, .885],
+      title: 'Sitting room, looking the other way', note: 'Red-and-blue rugs, a forsythia bouquet and her cloud painting on the wall' },
+  ];
+  const track = document.getElementById('track'), dots = document.getElementById('dots');
+  PHOTOS.forEach((p, i) => {
+    const [l, t, r, b] = p.crop, cw = (r - l) * p.w, ch = (b - t) * p.h;
+    const fig = document.createElement('figure');
+    fig.innerHTML = `<div class="crop" style="aspect-ratio:${cw.toFixed(0)}/${ch.toFixed(0)}">
+        <img src="${p.src}" alt="${p.title}: ${p.note}" ${i ? 'loading="lazy"' : ''}
+          style="width:${(100 / (r - l)).toFixed(3)}%;left:${(-100 * l / (r - l)).toFixed(3)}%;top:${(-100 * t / (b - t)).toFixed(3)}%"></div>
+      <figcaption>${p.title}<small>${p.note}</small></figcaption>`;
+    track.appendChild(fig);
+    const d = document.createElement('button');
+    d.setAttribute('aria-label', `Photo ${i + 1} of ${PHOTOS.length}`);
+    d.onclick = () => go(i);
+    dots.appendChild(d);
+  });
+  let cur = 0;
+  const go = i => track.scrollTo({ left: Math.max(0, Math.min(PHOTOS.length - 1, i)) * track.clientWidth, behavior: 'smooth' });
+  const mark = () => {
+    cur = Math.round(track.scrollLeft / track.clientWidth);
+    [...dots.children].forEach((d, i) => d.setAttribute('aria-current', i === cur));
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === PHOTOS.length - 1;
+  };
+  track.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('next').onclick = () => go(cur + 1);
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(cur - 1); if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'Escape') location.href = 'okeeffe-house.html'; });
+  mark();
+}
+</script>
+</body>
+</html>
