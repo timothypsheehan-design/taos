@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-23-0006">
+<meta name="app-version" content="2026-12-23-0528">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -1060,7 +1060,7 @@
       top: 'calc((env(safe-area-inset-top) + 180px + 100vh - var(--sheetH, 290px)) / 2)',
       zIndex: 4
     });
-    // Keep it in the open map between the banner and the white panel, shrinking it if the gap is small
+    // Upper right of the map, just under the banner, at 75% size (smaller still if the map area is short)
     {
       const host = document.getElementById('backseat-funk-meter');
       const place = () => {
@@ -1068,11 +1068,11 @@
         const top = document.querySelector('.top').getBoundingClientRect().bottom + 8;
         const bottom = document.querySelector('.sheet').getBoundingClientRect().top - 8;
         const h = host.offsetHeight || 240;
-        const k = Math.max(.45, Math.min(1, (bottom - top) / h));
-        host.style.left = 'auto'; host.style.right = '8px';          // pinned to the right edge whatever its width
-        host.style.top = ((top + bottom) / 2).toFixed(0) + 'px';
-        host.style.transformOrigin = '100% 50%';
-        host.style.transform = `translateY(-50%) scale(${k.toFixed(3)})`;
+        const k = Math.max(.35, Math.min(.75, (bottom - top) / h));
+        host.style.left = 'auto'; host.style.right = '8px';
+        host.style.top = top.toFixed(0) + 'px';
+        host.style.transformOrigin = '100% 0';
+        host.style.transform = `scale(${k.toFixed(3)})`;
       };
       place();
       addEventListener('resize', place);
