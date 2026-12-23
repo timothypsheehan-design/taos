@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-23-1039">
+<meta name="app-version" content="2026-12-23-1045">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -179,7 +179,7 @@
   /* Dog-and-human eyes strip, top middle of the map */
   .eyes{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 143px);left:148px;right:66px;margin:0 auto;max-width:230px;
     aspect-ratio:384/120;border-radius:12px;border:2px solid #fff;background:#222 center/cover no-repeat url(photos/eyes.webp);
-    box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
+    box-shadow:0 1px 4px rgba(0,0,0,.25);display:block}
   /* Halfway celebration banner */
   .halfway{position:fixed;z-index:20;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translate(-50%,-30px) scale(.8);opacity:0;
     width:min(340px,calc(100vw - 32px));padding:18px 18px 16px;border-radius:20px;text-align:center;cursor:pointer;
@@ -348,7 +348,7 @@
 <div class="halfway" id="halfway" role="alert" aria-hidden="true">
   <b>Yay, you're halfway!</b><span>Halfway from New Orleans to Taos</span><small>Tap to close</small>
 </div>
-<div class="eyes" role="img" aria-label="Dog and human, eyes only"></div>
+<a class="eyes" href="jazellis.html" aria-label="My friends Jasmine and Ellis"></a>
 <button class="zoom" id="zoomBtn" type="button" aria-pressed="false" disabled>
   <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.6 11.6L16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path id="zoomPlus" d="M5 7.5h5M7.5 5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
   <span id="zoomLabel">Zoom in</span>
