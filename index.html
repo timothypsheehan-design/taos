@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-22-2350">
+<meta name="app-version" content="2026-12-22-2352">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -1051,6 +1051,25 @@
       top: 'calc((env(safe-area-inset-top) + 180px + 100vh - var(--sheetH, 290px)) / 2)',
       zIndex: 4
     });
+    // Keep it in the open map between the banner and the white panel, shrinking it if the gap is small
+    {
+      const host = document.getElementById('backseat-funk-meter');
+      const place = () => {
+        if (!host) return;
+        const top = document.querySelector('.top').getBoundingClientRect().bottom + 8;
+        const bottom = document.querySelector('.sheet').getBoundingClientRect().top - 8;
+        const h = host.offsetHeight || 240;
+        const k = Math.max(.45, Math.min(1, (bottom - top) / h));
+        host.style.top = ((top + bottom) / 2).toFixed(0) + 'px';
+        host.style.transformOrigin = '100% 50%';
+        host.style.transform = `translateY(-50%) scale(${k.toFixed(3)})`;
+      };
+      place();
+      addEventListener('resize', place);
+      addEventListener('orientationchange', () => setTimeout(place, 300));
+      if (window.ResizeObserver) new ResizeObserver(place).observe(document.querySelector('.sheet'));
+      setTimeout(place, 1000);
+    }
     if (funkTest) {
       let p = 0;
       const t = setInterval(() => { BackseatFunkMeter.setProgress(p += 1); if (p >= 100) clearInterval(t); }, 120);
