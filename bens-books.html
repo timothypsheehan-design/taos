@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#21160f">
+<title>Ben's books</title>
+<style>
+  :root{--ink:#f5ecdf;--muted:#c4b19c;--gold:#e0b35c;--bg:#21160f;--shelf:#3a2618;--card:#fbf5ec;--cardInk:#2a1d14}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+  header{padding:calc(env(safe-area-inset-top) + 10px) 16px 4px;max-width:900px;margin:0 auto}
+  .back{display:inline-flex;align-items:center;min-height:36px;color:var(--gold);text-decoration:none;font-weight:600;font-size:15px}
+  h1{margin:2px 0 0;font:600 28px/1.1 Georgia,"Times New Roman",serif;letter-spacing:.01em}
+  .sub{margin:2px 0 0;color:var(--muted);font-size:14px}
+
+  /* the shelf: spines in a row you swipe through */
+  .shelf{position:relative;max-width:900px;margin:12px auto 0}
+  .track{display:flex;align-items:flex-end;gap:5px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;
+    padding:26px calc(50% - 40px) 0;-webkit-overflow-scrolling:touch}
+  .track::-webkit-scrollbar{display:none}
+  .spine{flex:none;scroll-snap-align:center;border:0;padding:0;background:none;cursor:pointer;border-radius:3px;
+    transition:transform .25s ease, filter .25s ease;filter:brightness(.82)}
+  .spine img{display:block;height:min(300px,40vh);width:auto;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .spine[aria-pressed="true"]{transform:translateY(-20px);filter:none}
+  .spine[aria-pressed="true"] img{outline:2px solid var(--gold);outline-offset:2px}
+  .spine:focus-visible img{outline:2px solid #fff;outline-offset:2px}
+  .board{height:16px;background:linear-gradient(#5a3b25,var(--shelf));border-radius:2px;margin:0 6px}
+  .hint{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 0}
+
+  /* the book card */
+  .card{max-width:640px;margin:14px auto 0;padding:0 14px calc(env(safe-area-inset-bottom) + 28px)}
+  .book{background:var(--card);color:var(--cardInk);border-radius:16px;padding:16px 16px 18px;display:flex;gap:14px}
+  .book img{flex:none;height:150px;width:auto;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  .book h2{margin:0;font:600 21px/1.15 Georgia,"Times New Roman",serif}
+  .book .by{margin:4px 0 0;font-size:15px}
+  .book .genre{display:inline-block;margin:8px 0 0;padding:2px 9px;border-radius:999px;background:#efe0c8;font-size:12.5px;font-weight:600;color:#7a4d1f}
+  .book p.syn{margin:10px 0 0;font-size:15px}
+  .count{color:var(--muted);font-size:12.5px;text-align:right;margin:6px 4px 0}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="index.html">← Back to map</a>
+  <h1>Ben's books</h1>
+  <p class="sub">Swipe along the shelf and tap a spine</p>
+</header>
+
+<div class="shelf">
+  <div class="track" id="track"></div>
+  <div class="board"></div>
+</div>
+
+<div class="card" aria-live="polite">
+  <div class="book" id="book"></div>
+  <div class="count" id="count"></div>
+</div>
+
+<script>
+{
+  const BOOKS = [
+    { title: 'The Hidden Door: Understanding and Controlling Dreams', author: 'Peter and Elizabeth Fenwick', genre: 'Psychology · Dreams',
+      syn: 'A neuropsychiatrist and his wife bring together brain science and ordinary people\'s dream reports to explain why we dream, what dreams may be telling us, and how to remember them, steer them and even become aware inside them (lucid dreaming).' },
+    { title: 'The Way of Tarot: The Spiritual Teacher in the Cards', author: 'Alejandro Jodorowsky and Marianne Costa', genre: 'Tarot',
+      syn: 'The filmmaker-mystic and his co-author go card by card through the restored Tarot de Marseille, reading its colors, numbers and tiny painted details as a map of self-knowledge, then show how to lay out and read the cards.' },
+    { title: 'The Secrets of Doctor Taverner', author: 'Dion Fortune', genre: 'Occult fiction · Short stories',
+      syn: 'Linked stories from 1926, told by the young assistant of Dr. Taverner, a psychiatrist whose country nursing home quietly treats patients whose troubles are psychic: vampiric attacks, past lives, curses and haunted houses. Fortune drew on her own occult training.' },
+    { title: 'The History of Magic', author: 'Éliphas Lévi', genre: 'Occult history',
+      syn: 'The French occultist\'s sweeping 1860 survey of magic from ancient Egypt and Persia through the Kabbalah, Gnostics, Templars and Rosicrucians to his own century, arguing that one hidden tradition runs beneath the world\'s religions.' },
+    { title: 'Chinese Traditional Herbal Medicine, Vol. I: Diagnosis and Treatment', author: 'Michael Tierra and Lesley Tierra', genre: 'Herbal medicine',
+      syn: 'A hands-on introduction to the ideas behind Traditional Chinese Medicine (yin and yang, the five elements, the organ systems, pulse and tongue reading) and how practitioners match herbal treatments to common health problems.' },
+    { title: 'Chinese Traditional Herbal Medicine, Vol. II: Materia Medica & Herbal Resource', author: 'Michael Tierra and Lesley Tierra', genre: 'Herbal medicine · Reference',
+      syn: 'The companion reference volume: profiles of Chinese herbs and classic formulas, along with many Western and Ayurvedic herbs, covering each one\'s properties, traditional uses, preparation and cautions.' },
+    { title: 'The New Orleans Voodoo Tarot', author: 'Louis Martinié and Sallie Ann Glassman', genre: 'Tarot · Vodou',
+      syn: 'A New Orleans Vodou priestess and her co-author rebuild the tarot around the lwa, the spirits of Haitian and New Orleans Vodou, pairing each card with its spirit\'s lore, symbols and rituals. A good one to bring from New Orleans.' },
+    { title: 'Holistic Tarot: An Integrative Approach to Using Tarot for Personal Growth', author: 'Benebell Wen', genre: 'Tarot',
+      syn: 'A big, thorough course in reading tarot (history, every one of the 78 cards, spreads and the ethics of reading) that treats the cards as a tool for reflection and decision-making rather than fortune-telling.' },
+    { title: 'Tarot and the Archetypal Journey: The Jungian Path from Darkness to Light', author: 'Sallie Nichols', genre: 'Tarot · Jungian psychology',
+      syn: 'A 1980 classic that reads the 22 trumps of the Major Arcana as stages of Carl Jung\'s journey toward wholeness, following the Fool past figures like the Magician, the Lovers and the Devil, with art and myth along the way.' },
+    { title: 'Golden Dawn Magical Tarot', author: 'Chic Cicero and Sandra Tabatha Cicero', genre: 'Tarot · Deck and book set',
+      syn: 'A boxed kit with a 79-card deck and a 240-page guide. The cards are painted to follow the teachings of the Hermetic Order of the Golden Dawn, and the book explains each card\'s links to the Kabbalah, Hebrew letters and astrology.' },
+    { title: 'Tarot (The Library of Esoterica)', author: 'Jessica Hundley, editor', genre: 'Art history · Tarot',
+      syn: 'A lavish Taschen art book that follows the tarot from the hand-painted decks of Renaissance Italy to artists working today, with hundreds of cards and paintings, essays on its history and a card-by-card guide to meanings.' },
+    { title: 'Dalí. Tarot', author: 'Salvador Dalí, with a guide by Johannes Fiebig', genre: 'Art · Tarot deck',
+      syn: 'Taschen\'s velvet-bound box of Salvador Dalí\'s surreal tarot, first painted in the 1970s and once meant for a James Bond film: the full 78-card deck plus a booklet on reading the cards and on Dalí\'s imagery.' },
+  ];
+  const track = document.getElementById('track'), book = document.getElementById('book'), count = document.getElementById('count');
+  const src = i => `photos/books/spine-${String(i + 1).padStart(2, '0')}.jpg`;
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  BOOKS.forEach((b, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'spine';
+    btn.setAttribute('aria-label', `${b.title} by ${b.author}`);
+    btn.innerHTML = `<img src="${src(i)}" alt="" ${i > 5 ? 'loading="lazy"' : ''}>`;
+    btn.onclick = () => pick(i, true);
+    track.appendChild(btn);
+  });
+  const pick = (i, scroll) => {
+    const b = BOOKS[i];
+    [...track.children].forEach((el, j) => el.setAttribute('aria-pressed', i === j));
+    book.innerHTML = `<img src="${src(i)}" alt="">
+      <div><h2>${esc(b.title)}</h2><p class="by">${esc(b.author)}</p><span class="genre">${esc(b.genre)}</span>
+      <p class="syn">${esc(b.syn)}</p></div>`;
+    count.textContent = `${i + 1} of ${BOOKS.length}`;
+    if (scroll) track.children[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  };
+  addEventListener('keydown', e => {
+    const cur = [...track.children].findIndex(el => el.getAttribute('aria-pressed') === 'true');
+    if (e.key === 'ArrowRight') pick(Math.min(BOOKS.length - 1, cur + 1), true);
+    if (e.key === 'ArrowLeft') pick(Math.max(0, cur - 1), true);
+  });
+  const start = Math.min(BOOKS.length, Math.max(1, parseInt(location.hash.slice(1)) || 1)) - 1;
+  pick(start, false);
+  requestAnimationFrame(() => track.children[start].scrollIntoView({ inline: 'center', block: 'nearest' }));
+}
+</script>
+</body>
+</html>
