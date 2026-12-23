@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-22-1119">
+<meta name="app-version" content="2026-12-22-2350">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -361,6 +361,7 @@
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="backseat-funk-meter.js"></script>
 <script>
 {
   // Destinations, in swipe order (Taos first)
@@ -597,7 +598,7 @@
         { paddingTopLeft: [16, 185], paddingBottomRight: [16, sheetH + 20] });
       return;
     }
-    map.fitBounds(routeBounds, { paddingTopLeft: [120, 180], paddingBottomRight: [120, sheetH + 30], maxZoom: 12 });
+    map.fitBounds(routeBounds, { paddingTopLeft: [120, 180], paddingBottomRight: [145, sheetH + 30], maxZoom: 12 });
   }
 
   // Fetch routes one at a time (the free router dislikes bursts), current page first
@@ -1036,6 +1037,30 @@
       const m = milesToTaos();
       if (m != null) setJoy(m);
     }, test ? 100 : 2000);
+  }
+
+  // ---- Backseat Funk Meter: rises from New Orleans (0%) to Taos (100%) ----
+  // It only goes up. Add #funktest to the address to watch a sweep; #funkreset starts a new trip.
+  if (window.BackseatFunkMeter) {
+    const TRIP_MI = 1150;                                     // New Orleans to Taos by road, roughly
+    const funkTest = location.hash === '#funktest';
+    if (location.hash === '#funkreset') { try { localStorage.removeItem('taosFunk'); } catch (e) {} }
+    BackseatFunkMeter.mount({
+      storageKey: funkTest ? undefined : 'taosFunk',
+      left: 'calc(100% - min(125px, 32vw) - 8px)',
+      top: 'calc((env(safe-area-inset-top) + 180px + 100vh - var(--sheetH, 290px)) / 2)',
+      zIndex: 4
+    });
+    if (funkTest) {
+      let p = 0;
+      const t = setInterval(() => { BackseatFunkMeter.setProgress(p += 1); if (p >= 100) clearInterval(t); }, 120);
+    } else {
+      const tick = () => {
+        const r = routes[0];
+        if (r && !r.error) BackseatFunkMeter.setProgress(100 * (1 - r.meters / 1609.344 / TRIP_MI));
+      };
+      tick(); setInterval(tick, 5000);
+    }
   }
 
   // ---- Dogs lie down if you haven't moved more than a quarter mile in 15 minutes ----
