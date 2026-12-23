@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-22-2357">
+<meta name="app-version" content="2026-12-23-0006">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -149,6 +149,8 @@
   .zoom:disabled{opacity:.5}
   .zoom:focus-visible{outline:2px solid #2ecc40;outline-offset:2px}
   .zoom svg{flex:none;width:12px;height:12px}
+  .zoom.pup{top:calc(env(safe-area-inset-top) + 179px);text-decoration:none}
+  .zoom.pup[hidden]{display:none}
   /* Background music control, tucked into the top-right of the bottom panel */
   .music{position:absolute;right:14px;top:7px;z-index:2;display:flex;align-items:center;gap:6px}
   .music button{width:28px;height:28px;flex:none;border-radius:50%;border:0;background:#24123f;color:#fff;display:grid;place-items:center;cursor:pointer;position:relative}
@@ -316,6 +318,10 @@
   <p id="updated">Finding your location…</p>
 </header>
 
+<a class="zoom pup" id="pupBtn" href="puppick.jpg" target="_blank" rel="noopener" hidden>
+  <svg viewBox="0 0 18 18" aria-hidden="true"><ellipse cx="9" cy="12" rx="4" ry="3.3" fill="currentColor"/><circle cx="3.6" cy="7.6" r="1.8" fill="currentColor"/><circle cx="6.8" cy="4.3" r="1.8" fill="currentColor"/><circle cx="11.2" cy="4.3" r="1.8" fill="currentColor"/><circle cx="14.4" cy="7.6" r="1.8" fill="currentColor"/></svg>
+  <span>Click for puppick</span>
+</a>
 <button class="zoom" id="zoomBtn" type="button" aria-pressed="false" disabled>
   <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.6 11.6L16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path id="zoomPlus" d="M5 7.5h5M7.5 5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
   <span id="zoomLabel">Zoom in</span>
@@ -1038,6 +1044,10 @@
       if (m != null) setJoy(m);
     }, test ? 100 : 2000);
   }
+
+  // ---- "Click for puppick": shows once puppick.jpg is on the site ----
+  fetch('puppick.jpg', { method: 'HEAD', cache: 'no-store' })
+    .then(r => { if (r.ok) $('pupBtn').hidden = false; }).catch(() => {});
 
   // ---- Backseat Funk Meter: rises from New Orleans (0%) to Taos (100%) ----
   // It only goes up. Add #funktest to the address to watch a sweep; #funkreset starts a new trip.
