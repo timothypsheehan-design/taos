@@ -13,21 +13,21 @@
   <style>
     :host { all: initial; position: fixed; left: var(--funk-left, 8px); top: var(--funk-top, 50%);
       transform: translateY(-50%); z-index: var(--funk-z, 750); pointer-events: none;
-      width: min(125px, 32vw); font: 600 11px/1.2 system-ui,sans-serif; color: white;
+      width: min(63px, 16vw); font: 600 11px/1.2 system-ui,sans-serif; color: white;
       box-sizing: border-box; }
     *, *::before, *::after { box-sizing: border-box; }
     .panel {background: rgba(17,25,32,.87); border:1px solid rgba(255,255,255,.2);
-      border-radius: 12px; padding: 7px 6px 6px; box-shadow: 0 2px 12px #0003; }
-    h2 {font-size:10px; font-weight:800; line-height:1.1; text-align:center; letter-spacing:.4px; margin:0 0 8px;}
-    .body {display:flex; align-items:center; gap:4px;}
-    svg {display:block; width:37%; height:auto; overflow:visible; flex:none;}
-    .legend {width:63%; display:flex; flex-direction:column; justify-content:space-between; gap:4px;}
-    .level {height:32px; display:flex; align-items:center; gap:3px; opacity:0; visibility:hidden; font-size:8.5px; white-space:nowrap;}
-    .level.unlocked {opacity:1; visibility:visible;}
-    .level.active {font-weight:900;}
+      border-radius: 12px; padding: 6px 3px 5px; box-shadow: 0 2px 12px #0003; }
+    h2 {font-size:7.5px; font-weight:800; line-height:1.1; text-align:center; letter-spacing:.2px; margin:0 0 4px;}
+    .body {display:flex; flex-direction:column; align-items:center; gap:3px;}
+    svg {display:block; width:62%; height:auto; overflow:visible; flex:none;}
+    .legend {width:100%; display:flex; flex-direction:column; align-items:center;}
+    .level {display:none; align-items:center; justify-content:center; gap:2px; font-size:7.5px; line-height:1.1; text-align:center; white-space:normal;}
+    .level.unlocked {}
+    .level.active {display:flex; font-weight:900;}
     .level.flash {animation: flash .65s ease-in-out 3;}
-    .dot {width:6px; height:6px; flex:none; border-radius:100%; background:var(--level-color);}
-    .reading {text-align:center; font-size:10px; font-variant-numeric:tabular-nums; margin-top:3px;}
+    .dot {display:none; width:6px; height:6px; flex:none; border-radius:100%; background:var(--level-color);}
+    .reading {text-align:center; font-size:9px; font-variant-numeric:tabular-nums; margin-top:3px;}
     .mercury {fill:var(--mercury,#319cff); transition: fill .4s ease;}
     #column {transition: y .45s ease,height .45s ease,fill .4s ease;}
     #flame {opacity:0; transform-origin:45px 52px; transform-box:view-box;}
@@ -35,7 +35,7 @@
     @keyframes flicker {0%{transform:scale(.93,1) rotate(-3deg)} 100%{transform:scale(1.08,1.2) rotate(3deg)}}
     @keyframes flash {0%,100%{opacity:1} 50%{opacity:.25}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}}
-    @media(max-height:420px){:host{width:105px}.level{height:24px}h2{margin-bottom:4px}}
+    
   </style>
   <div class="panel" role="meter" aria-label="Backseat Funk Meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Fresh">
     <h2>BACKSEAT<br>FUNK METER</h2>

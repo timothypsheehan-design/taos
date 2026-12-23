@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-22-2352">
+<meta name="app-version" content="2026-12-22-2354">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -598,7 +598,7 @@
         { paddingTopLeft: [16, 185], paddingBottomRight: [16, sheetH + 20] });
       return;
     }
-    map.fitBounds(routeBounds, { paddingTopLeft: [120, 180], paddingBottomRight: [145, sheetH + 30], maxZoom: 12 });
+    map.fitBounds(routeBounds, { paddingTopLeft: [120, 180], paddingBottomRight: [120, sheetH + 30], maxZoom: 12 });
   }
 
   // Fetch routes one at a time (the free router dislikes bursts), current page first
@@ -1047,7 +1047,7 @@
     if (location.hash === '#funkreset') { try { localStorage.removeItem('taosFunk'); } catch (e) {} }
     BackseatFunkMeter.mount({
       storageKey: funkTest ? undefined : 'taosFunk',
-      left: 'calc(100% - min(125px, 32vw) - 8px)',
+      left: 'calc(100% - min(63px, 16vw) - 8px)',
       top: 'calc((env(safe-area-inset-top) + 180px + 100vh - var(--sheetH, 290px)) / 2)',
       zIndex: 4
     });
