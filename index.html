@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-22-2354">
+<meta name="app-version" content="2026-12-22-2357">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -361,7 +361,7 @@
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="backseat-funk-meter.js"></script>
+<script src="backseat-funk-meter.js?v=2"></script>
 <script>
 {
   // Destinations, in swipe order (Taos first)
@@ -1047,7 +1047,6 @@
     if (location.hash === '#funkreset') { try { localStorage.removeItem('taosFunk'); } catch (e) {} }
     BackseatFunkMeter.mount({
       storageKey: funkTest ? undefined : 'taosFunk',
-      left: 'calc(100% - min(63px, 16vw) - 8px)',
       top: 'calc((env(safe-area-inset-top) + 180px + 100vh - var(--sheetH, 290px)) / 2)',
       zIndex: 4
     });
@@ -1060,6 +1059,7 @@
         const bottom = document.querySelector('.sheet').getBoundingClientRect().top - 8;
         const h = host.offsetHeight || 240;
         const k = Math.max(.45, Math.min(1, (bottom - top) / h));
+        host.style.left = 'auto'; host.style.right = '8px';          // pinned to the right edge whatever its width
         host.style.top = ((top + bottom) / 2).toFixed(0) + 'px';
         host.style.transformOrigin = '100% 50%';
         host.style.transform = `translateY(-50%) scale(${k.toFixed(3)})`;
