@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f1a17">
+<title>Puppicks</title>
+<style>
+  :root{--ink:#f7efe6;--muted:#c9bcae;--accent:#7cc4ff;--bg:#1f1a17}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Inter Tight",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+  header{padding:calc(env(safe-area-inset-top) + 10px) 16px 6px;max-width:700px;margin:0 auto}
+  .back{display:inline-flex;align-items:center;min-height:36px;color:var(--accent);text-decoration:none;font-weight:600;font-size:15px}
+  h1{margin:2px 0 0;font-size:26px;font-weight:700}
+  .gal{position:relative;max-width:700px;margin:8px auto 0}
+  .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .track::-webkit-scrollbar{display:none}
+  .track img{flex:0 0 100%;width:100%;height:min(74vh,880px);object-fit:contain;scroll-snap-align:center;padding:0 10px}
+  .nav{position:absolute;top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:24px;display:grid;place-items:center;cursor:pointer}
+  .nav.prev{left:16px}.nav.next{right:16px}
+  .nav[disabled]{opacity:0;pointer-events:none}
+  .dots{display:flex;justify-content:center;gap:4px;margin:10px 0 calc(env(safe-area-inset-bottom) + 20px)}
+  .dots button{width:24px;height:24px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+  .dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:#6a5e55}
+  .dots button[aria-current="true"]::before{background:var(--accent);width:18px;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="index.html">← Back to map</a>
+  <h1>Puppicks</h1>
+</header>
+<div class="gal">
+  <div class="track" id="track"></div>
+  <button class="nav prev" id="prev" aria-label="Previous picture">‹</button>
+  <button class="nav next" id="next" aria-label="Next picture">›</button>
+</div>
+<div class="dots" id="dots"></div>
+<script>
+{
+  // Add more puppicks by adding file names here
+  const PICS = ['puppick.jpg', 'puppick-2.jpg'];
+  const track = document.getElementById('track'), dots = document.getElementById('dots');
+  PICS.forEach((f, i) => {
+    const img = new Image();
+    img.src = f; img.alt = `Puppick ${i + 1}`; if (i) img.loading = 'lazy';
+    track.appendChild(img);
+    const d = document.createElement('button');
+    d.setAttribute('aria-label', `Picture ${i + 1} of ${PICS.length}`);
+    d.onclick = () => go(i);
+    dots.appendChild(d);
+  });
+  let cur = 0;
+  const go = i => track.scrollTo({ left: Math.max(0, Math.min(PICS.length - 1, i)) * track.clientWidth, behavior: 'smooth' });
+  const mark = () => {
+    cur = Math.round(track.scrollLeft / track.clientWidth);
+    [...dots.children].forEach((d, i) => d.setAttribute('aria-current', i === cur));
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === PICS.length - 1;
+  };
+  track.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('next').onclick = () => go(cur + 1);
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(cur - 1); if (e.key === 'ArrowRight') go(cur + 1); });
+  mark();
+}
+</script>
+</body>
+</html>
