@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="To Taos">
 <meta name="theme-color" content="#24123f">
 <title>To Taos</title>
-<meta name="app-version" content="2026-12-24-1426">
+<meta name="app-version" content="2026-12-29-0912">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -946,7 +946,7 @@
       try {
         const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
         if (!r.ok) return;
-        const m = (await r.text()).match(/<meta name="app-version" content="([^"]+)"/);
+        const m = (await r.text()).match(/<meta name="app-version" content="2026-12-29-0912"]+)"/);
         const latest = m && m[1];
         if (latest && latest !== mine) {
           let tried = null;
